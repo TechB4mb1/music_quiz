@@ -1,1 +1,33 @@
-# music_quiz
+# Music Quiz
+
+Paste a Spotify playlist, play a snippet, and the first player to buzz guesses the song.
+One shared screen, up to 8 players, no server. Buzz by tapping, or with keys 1–8.
+
+- **Say it aloud:** show the answer after the guess, then give a point each for title and artist.
+- **Four choices:** the app checks the answer. A wrong guess locks that player out for the round.
+
+## Publish
+
+1. In the repository, open **Settings → Pages** and set **Source** to **GitHub Actions**.
+   Private repositories need a paid GitHub plan for Pages; otherwise make the repository public.
+2. Push to `main`. The site appears at `https://<user>.github.io/<repository>/`.
+
+## Connect Spotify (once)
+
+1. Create an app in the [Spotify dashboard](https://developer.spotify.com/dashboard) with "Web API" selected. This needs Spotify Premium.
+2. Add your site's exact address, including the final `/`, as a redirect URI. The app shows it under "Spotify connection".
+3. Enter the Client ID in the app, or save it for everyone in `site/config.js`. Never publish the Client Secret.
+
+Only the host logs in. Up to 5 other Spotify accounts can be added under "User Management".
+Spotify's own playlists (such as "Today's Top Hits") can't be read; copy the songs into your own.
+
+Without Spotify, choose "Paste a song list" and enter `Artist - Title` lines.
+
+## Good to know
+
+- Audio is a 30-second preview from Apple's iTunes Search API. It is often from the middle of the song. Songs without a matching preview are skipped.
+- Spotify's [Developer Policy](https://developer.spotify.com/policy) does not allow games or quizzes built on its platform, and Apple's terms limit previews to promoting its store. Spotify could disable your app. The song list mode does not use Spotify.
+
+## Develop
+
+`npm start` serves <http://127.0.0.1:8000/> (add it as a redirect URI to test the login). `npm test` runs the tests.
