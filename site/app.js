@@ -156,7 +156,8 @@ async function play(fromStart) {
   }
 }
 
-function snippetOver() {
+// Paused by hand or at the end of the snippet.
+function stopSnippet() {
   if (game?.round?.phase !== 'playing') return;
   audio.pause();
   game.round.phase = 'over';
@@ -273,12 +274,14 @@ function render() {
   }
   if (phase === 'playing') {
     status.push(mode === 'host' ? 'Which song is it?' : 'Know it? Buzz!');
-    actions.push(mode === 'host' ? button('Stop', snippetOver, true) : button('Nobody knows', reveal));
+    actions.push(button('Pause', stopSnippet, true));
+    if (mode !== 'host') actions.push(button('Nobody knows', reveal));
   }
   if (phase === 'over') {
-    status.push(mode === 'host' ? 'Who got it? Tap the player to give a point.' : 'Snippet over. You can still buzz.');
-    if (mode === 'host' && audio.currentTime < game.seconds && !audio.ended) actions.push(button('Play on', () => play(false)));
-    actions.push(button('Play again', () => play(true), mode !== 'host'), button('Show answer', reveal));
+    const paused = audio.currentTime < game.seconds && !audio.ended;
+    status.push(mode === 'host' ? 'Who got it? Tap the player to give a point.' : `${paused ? 'Paused' : 'Snippet over'}. You can still buzz.`);
+    if (paused) actions.push(button('Resume', () => play(false), true));
+    actions.push(button('Play again', () => play(true), !paused), button('Show answer', reveal));
   }
   if (phase === 'buzzed') {
     status.push(el('strong', {}, buzzer.name), mode === 'choice' ? 'Which song is it?' : 'Say the title and artist.');
@@ -328,9 +331,9 @@ function setBar(fraction) {
 audio.addEventListener('timeupdate', () => {
   if (game?.round?.phase !== 'playing') return;
   setBar(audio.currentTime / game.seconds);
-  if (audio.currentTime >= game.seconds) snippetOver();
+  if (audio.currentTime >= game.seconds) stopSnippet();
 });
-audio.addEventListener('ended', snippetOver);
+audio.addEventListener('ended', stopSnippet);
 
 document.addEventListener('keydown', (event) => {
   if (!game || event.repeat || !/^[1-8]$/.test(event.key)) return;
