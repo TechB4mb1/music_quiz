@@ -1,13 +1,14 @@
 // 30-second song previews. No keys needed: Apple's iTunes Search API first, Deezer as backup
 // because Apple blocks an address for a while after roughly 20 searches per minute.
+// Deezer saves cookies, so it is only used with the visitor's consent.
 import { cleanTitle, httpsUrl, pickPreview } from './lib.js';
 
 const query = (track) => `${track.artists[0]} ${cleanTitle(track.title)}`;
 
 // Returns null when no service has the song; throws when none could answer.
-export async function findPreview(track) {
+export async function findPreview(track, allowDeezer) {
   let answered = false;
-  for (const search of [searchApple, searchDeezer]) {
+  for (const search of allowDeezer ? [searchApple, searchDeezer] : [searchApple]) {
     try {
       const hit = pickPreview(track, await search(track));
       if (hit) return hit;
@@ -17,7 +18,9 @@ export async function findPreview(track) {
     }
   }
   if (answered) return null;
-  throw new Error('Could not reach the preview services. Check your connection or wait a minute.');
+  throw new Error(allowDeezer
+    ? 'Could not reach the preview services. Check your connection or wait a minute.'
+    : 'Apple is not answering, probably because of too many searches. Wait a minute, or allow Deezer under "Cookie settings".');
 }
 
 async function searchApple(track) {
@@ -30,9 +33,9 @@ async function searchApple(track) {
   return (await response.json()).results.map((r) => ({
     artistName: r.artistName,
     trackName: r.trackName,
-    previewUrl: r.previewUrl,
-    cover: r.artworkUrl100?.replace('100x100', '400x400'),
-    link: r.trackViewUrl,
+    previewUrl: httpsUrl(r.previewUrl),
+    cover: httpsUrl(r.artworkUrl100?.replace('100x100', '400x400')),
+    link: httpsUrl(r.trackViewUrl),
     service: 'Apple Music',
   }));
 }

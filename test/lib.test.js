@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { cleanTitle, dedupe, httpsUrl, makeChoices, parsePlaylistId, parseSongList, pickPreview, tracksFromItems } from '../site/lib.js';
+import { cleanTitle, dedupe, httpsUrl, makeChoices, parsePlaylistId, parseSongList, pickPreview, spotifyUrl, tracksFromItems } from '../site/lib.js';
 
 const ID = '37i9dQZF1DXcBWIGoYBM5M';
 
@@ -47,4 +47,10 @@ test('choices contain the answer once', () => {
 test('only lets https links through', () => {
   assert.equal(httpsUrl('https://www.deezer.com/track/1'), 'https://www.deezer.com/track/1');
   for (const bad of ['javascript:alert(1)', 'http://x', '', null, {}]) assert.equal(httpsUrl(bad), undefined);
+});
+
+test('links to the song on Spotify', () => {
+  const [track] = tracksFromItems([{ item: { type: 'track', id: ID, name: 'A', artists: [{ name: 'B' }] } }]);
+  assert.equal(spotifyUrl(track), `https://open.spotify.com/track/${ID}`);
+  assert.equal(spotifyUrl({ title: 'Back/Black - Live', artists: ['AC/DC'] }), 'https://open.spotify.com/search/AC%2FDC%20Back%2FBlack');
 });

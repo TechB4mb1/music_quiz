@@ -38,8 +38,11 @@
         </div>
         <button type="button" class="link" id="switch-source"></button>
 
-        <label for="players">Players, separated by commas (up to 8)</label>
-        <input id="players" placeholder="Anna, Ben, Chris" autocomplete="off">
+        <fieldset>
+          <legend>Players</legend>
+          <div id="players"></div>
+          <button type="button" id="add-player">+ Add player</button>
+        </fieldset>
 
         <div class="row">
           <div><label for="seconds">Snippet</label>
@@ -56,8 +59,8 @@
       <header><span id="progress"></span><button class="link" id="quit">End quiz</button></header>
       <div id="stage" class="glass">
       <div id="record"><img id="cover" alt="" hidden></div>
-      <div id="bar"><i></i></div>
       <div id="status" aria-live="polite"></div>
+      <div id="bar"><i></i></div>
       <div id="actions"></div>
       </div>
       <div id="buzzers"></div>
@@ -68,6 +71,25 @@
       <ol id="ranking" class="glass"></ol>
       <button class="primary" id="again">New quiz</button>
     </section>
+    <footer><button class="link" id="cookie-settings">Cookie settings</button></footer>
+    <section id="cookies" class="glass" aria-labelledby="cookies-title" hidden>
+      <h2 id="cookies-title">Allow cookies from Deezer?</h2>
+      <p>The quiz sets no cookies itself. When Apple has no preview for a song, it can ask Deezer, which saves cookies in your browser, including a unique ID. Without Deezer, more songs may be skipped.</p>
+      <p>Your settings and current game are stored only on this device, because the quiz needs them.</p>
+      <div>
+        <button id="cookies-no">Without Deezer</button>
+        <button id="cookies-yes">Allow Deezer</button>
+      </div>
+    </section>
+
+    <dialog id="confirm" class="glass" aria-labelledby="confirm-title">
+      <h2 id="confirm-title">End the quiz?</h2>
+      <p>This shows the final scores. You can't continue this game afterwards.</p>
+      <div>
+        <button class="primary" id="keep-playing">Keep playing</button>
+        <button id="end-quiz">End quiz</button>
+      </div>
+    </dialog>
   </main>
 </body>
 </html>

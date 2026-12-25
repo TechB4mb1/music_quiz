@@ -20,7 +20,7 @@ export function tracksFromItems(items) {
   return items.flatMap((entry) => {
     const track = [entry?.item, entry?.track].find((t) => t && typeof t === 'object');
     if (!track?.name || track.type === 'episode' || !track.artists?.length) return [];
-    return [{ title: track.name, artists: track.artists.map((a) => a.name) }];
+    return [{ title: track.name, artists: track.artists.map((a) => a.name), spotifyId: track.id }];
   });
 }
 
@@ -58,6 +58,13 @@ export function pickPreview(track, results) {
   });
   const wanted = normalize(track.title);
   return matches.find((r) => normalize(r.trackName) === wanted) ?? matches[0] ?? null;
+}
+
+// Links to the exact song when it came from Spotify, otherwise to a Spotify search for it.
+export function spotifyUrl(track) {
+  return /^[A-Za-z0-9]{22}$/.test(track.spotifyId ?? '')
+    ? `https://open.spotify.com/track/${track.spotifyId}`
+    : `https://open.spotify.com/search/${encodeURIComponent(`${track.artists[0]} ${cleanTitle(track.title)}`)}`;
 }
 
 // Keeps links from other services from being anything but plain web addresses.

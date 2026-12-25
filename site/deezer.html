@@ -14,5 +14,6 @@
   script.src = 'https://api.deezer.com/search?' + new URLSearchParams({
     q: decodeURIComponent(location.hash.slice(1)), limit: 15, output: 'jsonp', callback: 'answer',
   });
-  document.head.append(script);
+  // Opened directly, this page would not be isolated, so Deezer's script must not run.
+  if (self.origin === 'null') document.head.append(script);
 </script>
