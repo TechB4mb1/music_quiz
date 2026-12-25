@@ -39,7 +39,7 @@ input, textarea, select { width: 100%; padding: 13px 16px; border: 1px solid var
 select { appearance: none; padding-right: 34px; background: rgb(0 0 0 / .24) url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='white' stroke-width='2' stroke-linecap='round'><path d='m2 2 4 4 4-4'/></svg>") no-repeat right 14px center; }
 option { background: #22263c; }
 ::placeholder { color: rgb(255 255 255 / .62); opacity: 1; }
-.row { display: grid; grid-template-columns: 1fr 1fr 1.6fr; gap: 12px; }
+.row { display: grid; grid-template-columns: 1fr 1.6fr; gap: 12px; }
 details { margin: 14px 4px 0; }
 summary { cursor: pointer; }
 ol { padding-left: 1.3em; }
@@ -92,7 +92,6 @@ header { display: flex; justify-content: space-between; align-items: center; pad
 #ranking li { display: flex; justify-content: space-between; gap: 16px; padding: 15px 0; font-size: 1.25rem; font-weight: 600; overflow-wrap: anywhere; }
 #ranking li + li { border-top: 1px solid var(--edge); }
 
-@media (max-width: 480px) { .row { grid-template-columns: 1fr 1fr; } .row > :last-child { grid-column: 1 / -1; margin-top: -8px; } }
 @media (prefers-reduced-motion: reduce) { #record.spin { animation: none; } button, #backdrop img { transition: none; } }
 @media (prefers-reduced-transparency: reduce) {
   .glass, #buzzers button { -webkit-backdrop-filter: none; backdrop-filter: none; }

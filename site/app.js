@@ -5,7 +5,7 @@ import { finishLogin, getToken, loadPlaylist, login, redirectUri } from './spoti
 
 const $ = (id) => document.getElementById(id);
 const COLORS = ['#e03131', '#1971c2', '#2b8a3e', '#9c36b5', '#c2510c', '#c2255c', '#0b7285', '#5f3dc4'];
-const FIELDS = ['playlist', 'client-id', 'songs', 'players', 'rounds', 'seconds', 'mode'];
+const FIELDS = ['playlist', 'client-id', 'songs', 'players', 'seconds', 'mode'];
 const FORM = 'mq.form';
 const audio = new Audio();
 
@@ -77,12 +77,12 @@ async function start() {
       tracks,
       queue: shuffle(tracks),
       mode,
-      rounds: Math.min(Number($('rounds').value), tracks.length),
       seconds: Number($('seconds').value),
       players: (names.length ? names : ['Player 1']).map((name) => ({ name, score: 0 })),
       number: 0,
       round: null,
       upcoming: null,
+      last: false, // No further song with a preview is left.
     };
     $('message').textContent = '';
     show('game');
@@ -109,13 +109,15 @@ async function findNextSong(g) {
 
 function prefetch(g) {
   g.upcoming = findNextSong(g);
-  g.upcoming.catch(() => {}); // Reported when the round starts.
+  g.upcoming.then((song) => {
+    g.last = !song;
+    if (g.last && game === g && g.round.phase === 'revealed') render();
+  }, () => {}); // Errors are reported when the next round starts.
 }
 
 async function nextRound() {
   const g = game;
   audio.pause();
-  if (g.number >= g.rounds) return finish();
   g.round = { phase: 'loading', out: new Set(), wrong: new Set(), buzzed: null, winner: null };
   render();
   if (!g.upcoming) prefetch(g);
@@ -136,7 +138,7 @@ async function nextRound() {
   Object.assign(g.round, { phase: 'ready', song, awarded: { title: false, artist: false } });
   if (g.mode === 'choice') g.round.choices = makeChoices(song.track, g.tracks);
   audio.src = song.previewUrl;
-  if (g.number < g.rounds) prefetch(g);
+  prefetch(g);
   render();
 }
 
@@ -220,12 +222,12 @@ function toggleAward(part) {
 
 function finish() {
   audio.pause();
-  const { players, number } = game;
+  const { players, number, last } = game;
   game = null;
   $('glow').className = '';
   if (!number) {
     show('setup');
-    $('message').textContent = 'No previews were found for these songs.';
+    $('message').textContent = last ? 'No previews were found for these songs.' : '';
     return;
   }
   const ranking = [...players].sort((a, b) => b.score - a.score);
@@ -251,7 +253,7 @@ function render() {
   const revealed = phase === 'revealed';
   const buzzer = players[round.buzzed];
 
-  $('progress').textContent = `Song ${Math.max(game.number, 1)} of ${game.rounds}`;
+  $('progress').textContent = `Song ${Math.max(game.number, 1)}`;
   $('record').className = phase === 'playing' ? 'spin' : revealed && song.cover ? 'shown' : '';
   $('cover').hidden = !(revealed && song.cover);
   if (revealed && song.cover) $('cover').src = song.cover;
@@ -303,7 +305,7 @@ function render() {
         actions.push(award);
       }
     }
-    actions.push(button(game.number >= game.rounds ? 'See results' : 'Next song', nextRound, true));
+    actions.push(button(game.last ? 'See results' : 'Next song', nextRound, true));
   }
   $('status').replaceChildren(...status);
   $('actions').className = phase === 'buzzed' && mode === 'choice' ? 'choices' : '';

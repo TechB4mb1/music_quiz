@@ -1,6 +1,6 @@
 // 30-second song previews. No keys needed: Apple's iTunes Search API first, Deezer as backup
 // because Apple blocks an address for a while after roughly 20 searches per minute.
-import { cleanTitle, pickPreview } from './lib.js';
+import { cleanTitle, httpsUrl, pickPreview } from './lib.js';
 
 const query = (track) => `${track.artists[0]} ${cleanTitle(track.title)}`;
 
@@ -38,37 +38,36 @@ async function searchApple(track) {
 }
 
 async function searchDeezer(track) {
-  const data = await jsonp('https://api.deezer.com/search?' + new URLSearchParams({
-    q: query(track), limit: 15, output: 'jsonp',
-  }));
-  if (!data.data) throw new Error(`Deezer preview search: ${data.error?.message}`);
+  const data = await askDeezerFrame(query(track));
+  if (!Array.isArray(data?.data)) throw new Error(`Deezer preview search: ${data?.error?.message}`);
   return data.data.map((r) => ({
     artistName: r.artist.name,
     trackName: r.title,
-    previewUrl: r.preview,
-    cover: r.album?.cover_big,
-    link: r.link,
+    previewUrl: httpsUrl(r.preview),
+    cover: httpsUrl(r.album?.cover_big),
+    link: httpsUrl(r.link),
     service: 'Deezer',
   }));
 }
 
-// Deezer sends no CORS headers, so its JSONP format is the only way to call it from a page.
-let calls = 0;
-function jsonp(url) {
+// Runs in a sandboxed frame without access to this page; see deezer.html.
+function askDeezerFrame(text) {
   return new Promise((resolve, reject) => {
-    const name = `mqPreview${++calls}`;
-    const script = document.createElement('script');
+    const frame = document.createElement('iframe');
+    frame.setAttribute('sandbox', 'allow-scripts'); // Never add allow-same-origin: it would undo the isolation.
+    frame.hidden = true;
+    frame.src = `deezer.html#${encodeURIComponent(text)}`;
     const finish = (settle, value) => {
       clearTimeout(timer);
-      script.remove();
-      window[name] = () => {}; // A late answer must not throw.
+      removeEventListener('message', receive);
+      frame.remove();
       settle(value);
     };
-    const fail = () => finish(reject, new Error('Deezer preview search: no answer'));
-    const timer = setTimeout(fail, 8_000);
-    window[name] = (data) => finish(resolve, data);
-    script.onerror = fail;
-    script.src = `${url}&callback=${name}`;
-    document.head.append(script);
+    const receive = (event) => {
+      if (event.source === frame.contentWindow) finish(resolve, event.data);
+    };
+    const timer = setTimeout(() => finish(reject, new Error('Deezer preview search: no answer')), 8_000);
+    addEventListener('message', receive);
+    document.body.append(frame);
   });
 }

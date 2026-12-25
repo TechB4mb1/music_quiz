@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { cleanTitle, dedupe, makeChoices, parsePlaylistId, parseSongList, pickPreview, tracksFromItems } from '../site/lib.js';
+import { cleanTitle, dedupe, httpsUrl, makeChoices, parsePlaylistId, parseSongList, pickPreview, tracksFromItems } from '../site/lib.js';
 
 const ID = '37i9dQZF1DXcBWIGoYBM5M';
 
@@ -42,4 +42,9 @@ test('choices contain the answer once', () => {
   const choices = makeChoices(tracks[2], tracks);
   assert.equal(new Set(choices).size, 4);
   assert.ok(choices.includes(tracks[2]));
+});
+
+test('only lets https links through', () => {
+  assert.equal(httpsUrl('https://www.deezer.com/track/1'), 'https://www.deezer.com/track/1');
+  for (const bad of ['javascript:alert(1)', 'http://x', '', null, {}]) assert.equal(httpsUrl(bad), undefined);
 });

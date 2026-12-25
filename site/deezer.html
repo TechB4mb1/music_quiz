@@ -1,0 +1,18 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Deezer search</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://api.deezer.com">
+<!--
+  Deezer can only be searched by running its answer as a script (JSONP). previews.js loads this
+  page in a sandboxed frame, so that script cannot reach the quiz, its storage or the Spotify login.
+-->
+<script>
+  const send = (data) => parent.postMessage(data, '*'); // Only public search results.
+  window.answer = send;
+  const script = document.createElement('script');
+  script.onerror = () => send({ error: { message: 'no answer' } });
+  script.src = 'https://api.deezer.com/search?' + new URLSearchParams({
+    q: decodeURIComponent(location.hash.slice(1)), limit: 15, output: 'jsonp', callback: 'answer',
+  });
+  document.head.append(script);
+</script>

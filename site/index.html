@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src https: data:; media-src https:; connect-src https://itunes.apple.com https://accounts.spotify.com https://api.spotify.com; frame-src 'self'; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#101428">
   <title>Music Quiz</title>
@@ -41,8 +42,6 @@
         <input id="players" placeholder="Anna, Ben, Chris" autocomplete="off">
 
         <div class="row">
-          <div><label for="rounds">Songs</label>
-            <select id="rounds"><option>5</option><option selected>10</option><option>15</option><option>20</option><option>30</option></select></div>
           <div><label for="seconds">Snippet</label>
             <select id="seconds"><option value="5">5 sec</option><option value="10">10 sec</option><option value="15" selected>15 sec</option><option value="30">30 sec</option></select></div>
           <div><label for="mode">How to play</label>
