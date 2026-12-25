@@ -378,8 +378,7 @@ function render() {
   }
   if (phase === 'playing') {
     status.push(mode === 'host' ? 'Which song is it?' : 'Know it? Buzz!');
-    actions.push(button('Pause', stopSnippet, true));
-    if (mode !== 'host') actions.push(button('Nobody knows', reveal));
+    actions.push(button('Pause', stopSnippet, true), button('Show answer', reveal));
   }
   if (phase === 'over') {
     const paused = audio.currentTime < game.seconds && !audio.ended;
