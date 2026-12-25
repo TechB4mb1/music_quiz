@@ -2,6 +2,7 @@
 
 Paste a Spotify playlist, play a snippet, and guess the song.
 It plays through the whole playlist until you press "End quiz".
+Reloading or closing the page keeps the game and its scores.
 One shared screen, up to 8 players, no server. Tap a player, or use keys 1–8.
 
 - **Tap who got it** (standard): pause the song and tap the player who guessed it. They get a point and the answer appears. Tap again to undo, or tap someone else to move the point.
@@ -29,6 +30,7 @@ Without Spotify, choose "Paste a song list" and enter `Artist - Title` lines.
 
 - Audio is a 30-second preview from Apple's iTunes Search API, or from Deezer when Apple has no match or is rate-limiting. It is often from the middle of the song. Songs without a matching preview are skipped.
 - Deezer's search answer runs as a script, so it is kept in a sandboxed frame (`site/deezer.html`) that cannot reach the quiz or the Spotify login. A content security policy blocks all other outside scripts.
+- The quiz sets no cookies. Deezer does, so it is only contacted after the visitor agrees in the cookie banner. Without it, only Apple's previews are used. The choice can be changed under "Cookie settings".
 - Spotify's [Developer Policy](https://developer.spotify.com/policy) does not allow games or quizzes built on its platform, and Apple's terms limit previews to promoting its store. Check Deezer's terms too before using this beyond private play. Spotify could disable your app. The song list mode does not use Spotify.
 
 ## Develop

@@ -1,12 +1,15 @@
 import { SPOTIFY_CLIENT_ID } from './config.js';
-import { makeChoices, parsePlaylistId, parseSongList, shuffle } from './lib.js';
+import { makeChoices, parsePlaylistId, parseSongList, shuffle, spotifyUrl } from './lib.js';
 import { findPreview } from './previews.js';
 import { finishLogin, getToken, loadPlaylist, login, redirectUri } from './spotify.js';
 
 const $ = (id) => document.getElementById(id);
 const COLORS = ['#e03131', '#1971c2', '#2b8a3e', '#9c36b5', '#c2510c', '#c2255c', '#0b7285', '#5f3dc4'];
-const FIELDS = ['playlist', 'client-id', 'songs', 'players', 'seconds', 'mode'];
+const FIELDS = ['playlist', 'client-id', 'songs', 'seconds', 'mode'];
 const FORM = 'mq.form';
+const GAME = 'mq.game';
+const COOKIES = 'mq.cookies'; // 'yes' or 'no' to Deezer; unset until the visitor decides.
+const MAX_PLAYERS = COLORS.length;
 const audio = new Audio();
 
 let source = 'playlist';
@@ -21,8 +24,40 @@ function setSource(next) {
   $('switch-source').textContent = source === 'playlist' ? 'No Spotify? Paste a song list instead' : 'Use a Spotify playlist instead';
 }
 
+const nameInputs = () => [...$('players').querySelectorAll('input')];
+const playerNames = () => nameInputs().map((input) => input.value.trim()).filter(Boolean);
+
+function addPlayer(name = '') {
+  const input = el('input', { value: name, maxLength: 30, autocomplete: 'off', enterKeyHint: 'next' });
+  const row = el('div', {}, input, el('button', {
+    type: 'button', onclick: () => { row.remove(); updatePlayers(); },
+  }, '×'));
+  // Enter moves on to the next name instead of starting the quiz.
+  input.onkeydown = (event) => {
+    if (event.key !== 'Enter' || event.isComposing) return;
+    event.preventDefault();
+    const inputs = nameInputs();
+    const next = inputs[inputs.indexOf(input) + 1];
+    if (next) next.focus();
+    else if (input.value.trim() && inputs.length < MAX_PLAYERS) addPlayer().focus();
+  };
+  $('players').append(row);
+  updatePlayers();
+  return input;
+}
+
+function updatePlayers() {
+  const inputs = nameInputs();
+  inputs.forEach((input, i) => {
+    input.placeholder = `Player ${i + 1}`;
+    input.setAttribute('aria-label', `Name of player ${i + 1}`);
+    input.nextElementSibling.setAttribute('aria-label', `Remove player ${i + 1}`);
+  });
+  $('add-player').disabled = inputs.length >= MAX_PLAYERS;
+}
+
 function saveForm() {
-  localStorage.setItem(FORM, JSON.stringify({ source, ...Object.fromEntries(FIELDS.map((id) => [id, $(id).value])) }));
+  localStorage.setItem(FORM, JSON.stringify({ source, players: playerNames(), ...Object.fromEntries(FIELDS.map((id) => [id, $(id).value])) }));
 }
 
 function restoreForm() {
@@ -31,6 +66,10 @@ function restoreForm() {
     if (saved[id]) $(id).value = saved[id];
     if ($(id).selectedIndex === -1) $(id).selectedIndex = 0; // A saved option that no longer exists.
   }
+  // Names used to be saved as one comma-separated text.
+  const names = (typeof saved.players === 'string' ? saved.players.split(',') : saved.players ?? []).map((n) => n.trim()).filter(Boolean);
+  for (const name of names.slice(0, MAX_PLAYERS)) addPlayer(name);
+  while (nameInputs().length < 2) addPlayer();
   if (!$('client-id').value) $('client-id').value = SPOTIFY_CLIENT_ID;
   $('redirect').textContent = redirectUri();
   setSource(saved.source === 'list' ? 'list' : 'playlist');
@@ -72,7 +111,7 @@ async function start() {
     if (!tracks) return;
     const mode = $('mode').value;
     if (mode === 'choice' && tracks.length < 4) throw new Error('Four choices needs at least 4 different songs.');
-    const names = $('players').value.split(',').map((n) => n.trim()).filter(Boolean).slice(0, 8);
+    const names = playerNames();
     game = {
       tracks,
       queue: shuffle(tracks),
@@ -94,15 +133,69 @@ async function start() {
   }
 }
 
+/* ---------- Surviving a reload ---------- */
+
+function store(value) {
+  try {
+    if (value) localStorage.setItem(GAME, JSON.stringify(value));
+    else localStorage.removeItem(GAME);
+  } catch (error) {
+    console.warn(error); // Storage full or blocked: the quiz still works, it just can't be restored.
+  }
+}
+
+function saveGame() {
+  const { tracks, queue, mode, seconds, players, number, round } = game;
+  const index = new Map(tracks.map((track, i) => [track, i]));
+  const { song, phase, buzzed, winner, awarded } = round;
+  store({
+    tracks, mode, seconds, players, number,
+    queue: queue.map((track) => index.get(track)),
+    current: song ? { ...song, track: index.get(song.track), revealed: phase === 'revealed', buzzed, winner, awarded } : null,
+  });
+}
+
+// Returns to a revealed answer as it was. An unanswered song starts again, because its audio link may have expired.
+function restoreGame() {
+  let saved;
+  try {
+    saved = JSON.parse(localStorage.getItem(GAME) ?? 'null');
+    if (!saved) return;
+    if (saved.result) return showResult(saved.result);
+    const { tracks, mode, seconds, players, number, current } = saved;
+    const queue = saved.queue.map((i) => tracks[i]);
+    game = { tracks, queue, mode, seconds, players, number, round: null, upcoming: null, last: false };
+    show('game');
+    if (current?.revealed) {
+      const { buzzed, winner, awarded, revealed, ...song } = current;
+      game.round = { phase: 'revealed', out: new Set(), wrong: new Set(), buzzed, winner, awarded, song: { ...song, track: tracks[song.track] } };
+      render();
+      prefetch(game);
+    } else {
+      if (current) {
+        queue.unshift(tracks[current.track]);
+        game.number--;
+      }
+      nextRound();
+    }
+  } catch (error) {
+    console.warn(error);
+    game = null;
+    store(null);
+    show('setup');
+  }
+}
+
 /* ---------- Game ---------- */
 
-// Next song that has a preview, or null when the list is used up.
+// Next song that has a preview, or null when the list is used up. The song stays first in the
+// queue until its round starts, so a reload cannot lose it.
 async function findNextSong(g) {
   while (g.queue.length) {
     const track = g.queue[0];
-    const preview = await findPreview(track); // On error the song stays queued for a retry.
-    g.queue.shift();
+    const preview = await findPreview(track, localStorage.getItem(COOKIES) === 'yes');
     if (preview) return { track, ...preview };
+    g.queue.shift();
   }
   return null;
 }
@@ -134,6 +227,7 @@ async function nextRound() {
   if (game !== g) return;
   g.upcoming = null;
   if (!song) return finish();
+  g.queue.shift();
   g.number++;
   Object.assign(g.round, { phase: 'ready', song, awarded: { title: false, artist: false } });
   if (g.mode === 'choice') g.round.choices = makeChoices(song.track, g.tracks);
@@ -226,10 +320,16 @@ function finish() {
   game = null;
   $('glow').className = '';
   if (!number) {
+    store(null);
     show('setup');
     $('message').textContent = last ? 'No previews were found for these songs.' : '';
     return;
   }
+  store({ result: players });
+  showResult(players);
+}
+
+function showResult(players) {
   const ranking = [...players].sort((a, b) => b.score - a.score);
   const best = ranking[0].score;
   const winners = ranking.filter((p) => p.score === best).map((p) => p.name);
@@ -248,6 +348,7 @@ function el(tag, props = {}, ...children) {
 const button = (label, onclick, primary = false) => el('button', { onclick, className: primary ? 'primary' : '' }, label);
 
 function render() {
+  saveGame();
   const { round, players, mode } = game;
   const { phase, song } = round;
   const revealed = phase === 'revealed';
@@ -297,7 +398,9 @@ function render() {
   }
   if (revealed) {
     status.push(el('strong', {}, song.track.title), song.track.artists.join(', '));
-    if (song.link) status.push(' · ', el('a', { href: song.link, target: '_blank', rel: 'noopener' }, song.service));
+    const link = (href, text) => el('a', { href, target: '_blank', rel: 'noopener' }, text);
+    status.push(' · ', link(spotifyUrl(song.track), 'Listen on Spotify'));
+    if (song.link) status.push(el('small', {}, 'Preview from ', link(song.link, song.service)));
     if (buzzer && mode === 'buzz') {
       for (const part of ['title', 'artist']) {
         const award = button(`${round.awarded[part] ? '✓ ' : ''}${buzzer.name}: ${part} +1`, () => toggleAward(part));
@@ -338,15 +441,38 @@ audio.addEventListener('timeupdate', () => {
 audio.addEventListener('ended', stopSnippet);
 
 document.addEventListener('keydown', (event) => {
-  if (!game || event.repeat || !/^[1-8]$/.test(event.key)) return;
+  if (!game || $('confirm').open || event.repeat || !/^[1-8]$/.test(event.key)) return;
   (game.mode === 'host' ? givePoint : buzz)(Number(event.key) - 1);
 });
 $('form').addEventListener('submit', (event) => { event.preventDefault(); start(); });
 $('switch-source').addEventListener('click', () => setSource(source === 'playlist' ? 'list' : 'playlist'));
-$('quit').addEventListener('click', finish);
-$('again').addEventListener('click', () => show('setup'));
+for (const answer of ['yes', 'no']) {
+  $(`cookies-${answer}`).addEventListener('click', () => {
+    localStorage.setItem(COOKIES, answer);
+    $('cookies').hidden = true;
+  });
+}
+$('cookie-settings').addEventListener('click', () => {
+  $('cookies').hidden = false;
+  $('cookies-no').focus();
+});
+$('cookies').hidden = localStorage.getItem(COOKIES) !== null;
+$('add-player').addEventListener('click', () => addPlayer().focus());
+$('quit').addEventListener('click', () => {
+  stopSnippet();
+  $('confirm').showModal();
+});
+$('keep-playing').addEventListener('click', () => $('confirm').close());
+$('end-quiz').addEventListener('click', () => {
+  $('confirm').close();
+  if (game) finish();
+});
+$('again').addEventListener('click', () => {
+  store(null);
+  show('setup');
+});
 
 restoreForm();
 finishLogin()
-  .then((loggedIn) => loggedIn && start())
+  .then((loggedIn) => (loggedIn ? start() : restoreGame()))
   .catch((error) => { $('message').textContent = error.message; });
