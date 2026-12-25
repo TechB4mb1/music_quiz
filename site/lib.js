@@ -60,6 +60,9 @@ export function pickPreview(track, results) {
   return matches.find((r) => normalize(r.trackName) === wanted) ?? matches[0] ?? null;
 }
 
+// Keeps links from other services from being anything but plain web addresses.
+export const httpsUrl = (url) => (typeof url === 'string' && url.startsWith('https://') ? url : undefined);
+
 export function shuffle(list, random = Math.random) {
   const out = [...list];
   for (let i = out.length - 1; i > 0; i--) {
