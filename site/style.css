@@ -32,7 +32,10 @@ h1 { margin: 0; font-size: clamp(2.6rem, 11vw, 4.2rem); font-weight: 800; line-h
   -webkit-backdrop-filter: blur(28px) saturate(1.7); backdrop-filter: blur(28px) saturate(1.7);
   box-shadow: var(--rim), 0 18px 50px rgb(0 0 0 / .28); }
 form.glass { padding: 6px 20px 20px; }
-#stage { margin-top: 12px; padding: 22px 18px; }
+/* Stays at the top while the players scroll underneath, so it is darker than other glass. */
+#stage { position: sticky; top: max(8px, env(safe-area-inset-top)); z-index: 1; margin-top: 6px; padding: 14px; border-radius: 28px; background-color: rgb(20 23 42 / .62);
+  display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 12px 16px; }
+#bar, #actions { grid-column: 1 / -1; }
 
 label { display: block; margin: 18px 4px 7px; font-size: .95rem; font-weight: 600; }
 input, textarea, select { width: 100%; padding: 13px 16px; border: 1px solid var(--edge); border-radius: 18px; background: rgb(0 0 0 / .24); color: var(--text); font: inherit; box-shadow: inset 0 1px 4px rgb(0 0 0 / .25); }
@@ -65,26 +68,30 @@ button.link { border: 0; background: none; box-shadow: none; padding: 10px 4px; 
 #message { min-height: 1.5em; margin: 14px 4px; font-weight: 600; }
 
 header { display: flex; justify-content: space-between; align-items: center; padding: 0 6px; font-weight: 600; }
-#record { position: relative; width: min(54vw, 240px); aspect-ratio: 1; margin: 4px auto 24px; border-radius: 50%; overflow: hidden; box-shadow: 0 16px 40px rgb(0 0 0 / .4);
+#record { position: relative; width: clamp(96px, 26vw, 140px); aspect-ratio: 1; border-radius: 50%; overflow: hidden; box-shadow: 0 6px 18px rgb(0 0 0 / .4);
   background:
     radial-gradient(circle, #101428 0 2.5%, #ff6b5e 3% 17%, transparent 17.5%),
     conic-gradient(transparent, rgb(255 255 255 / .3) 9%, transparent 20% 50%, rgb(255 255 255 / .3) 59%, transparent 70%),
     repeating-radial-gradient(circle, #15141c 0 2px, #211f2b 3px 4px); }
 #record.spin { animation: spin 2s linear infinite; }
-#record.shown { border-radius: 26px; }
+#record.shown { border-radius: 18px; }
 #cover { width: 100%; height: 100%; object-fit: cover; display: block; }
 @keyframes spin { to { transform: rotate(1turn); } }
 #bar { height: 8px; border-radius: 8px; overflow: hidden; background: rgb(0 0 0 / .32); }
 #bar i { display: block; height: 100%; width: 0; border-radius: 8px; background: #fff; }
-#status { min-height: 84px; padding: 16px 0 8px; text-align: center; font-size: 1.1rem; }
-#status strong { display: block; font-size: 1.65rem; line-height: 1.15; letter-spacing: -.02em; overflow-wrap: anywhere; }
-#actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; min-height: 54px; }
+#status { min-width: 0; font-size: 1.05rem; line-height: 1.35; overflow-wrap: anywhere; }
+#status strong { display: block; font-size: 1.35rem; line-height: 1.15; letter-spacing: -.02em; overflow-wrap: anywhere; }
+#actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; min-height: 48px; }
+/* Sized so the three pause buttons share one row; a second row would move the players mid-tap. */
+#actions button { padding: 12px 11px; font-size: .95rem; }
+#actions .primary { padding-inline: 14px; }
+@media (max-width: 380px) { #actions button { padding-inline: 8px; font-size: .86rem; } }
 #actions.choices { display: grid; grid-template-columns: 1fr 1fr; }
-#actions.choices button { padding: 13px 12px; border-radius: 22px; font-weight: 500; overflow-wrap: anywhere; }
+#actions.choices button { padding: 9px 12px; line-height: 1.25; border-radius: 22px; font-weight: 500; overflow-wrap: anywhere; }
 #actions b { display: block; }
 
-#buzzers { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-top: 16px; }
-#buzzers button { min-height: 108px; padding: 12px; border-radius: 28px; overflow-wrap: anywhere; touch-action: manipulation; opacity: 1;
+#buzzers { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-top: 14px; }
+#buzzers button { min-height: 84px; padding: 12px; border-radius: 28px; overflow-wrap: anywhere; touch-action: manipulation; opacity: 1;
   background: linear-gradient(145deg, rgb(255 255 255 / .2), transparent 55%), color-mix(in srgb, var(--c) 62%, transparent);
   -webkit-backdrop-filter: blur(20px) saturate(1.6); backdrop-filter: blur(20px) saturate(1.6); }
 #buzzers button:disabled { background: linear-gradient(145deg, rgb(255 255 255 / .12), transparent 55%), color-mix(in srgb, var(--c) 26%, rgb(10 12 28 / .4)); }
@@ -112,8 +119,10 @@ dialog div { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px;
 #ranking li { display: flex; justify-content: space-between; gap: 16px; padding: 15px 0; font-size: 1.25rem; font-weight: 600; overflow-wrap: anywhere; }
 #ranking li + li { border-top: 1px solid var(--edge); }
 
+/* Too little height to pin the player, such as a phone on its side with four choices. */
+@media (max-height: 380px) { #stage { position: static; } }
 @media (prefers-reduced-motion: reduce) { #record.spin { animation: none; } button, #backdrop img { transition: none; } }
 @media (prefers-reduced-transparency: reduce) {
   .glass, #buzzers button { -webkit-backdrop-filter: none; backdrop-filter: none; }
-  .glass, dialog.glass, #cookies { background: #292d45; }
+  .glass, #stage, dialog.glass, #cookies { background: #292d45; }
 }

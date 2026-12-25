@@ -77,6 +77,7 @@ function restoreForm() {
 
 function show(section) {
   for (const id of ['setup', 'game', 'result']) $(id).hidden = id !== section;
+  scrollTo(0, 0);
 }
 
 async function loadTracks() {
