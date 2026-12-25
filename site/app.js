@@ -11,6 +11,7 @@ const GAME = 'mq.game';
 const COOKIES = 'mq.cookies'; // 'yes' or 'no' to Deezer; unset until the visitor decides.
 const MAX_PLAYERS = COLORS.length;
 const audio = new Audio();
+const deezerAllowed = () => localStorage.getItem(COOKIES) === 'yes';
 
 let source = 'playlist';
 let game = null;
@@ -194,7 +195,7 @@ function restoreGame() {
 async function findNextSong(g) {
   while (g.queue.length) {
     const track = g.queue[0];
-    const preview = await findPreview(track, localStorage.getItem(COOKIES) === 'yes');
+    const preview = await findPreview(track, deezerAllowed());
     if (preview) return { track, ...preview };
     g.queue.shift();
   }
@@ -370,6 +371,7 @@ function render() {
   if (phase === 'error') {
     status.push(round.error);
     actions.push(button('Try again', nextRound, true));
+    if (!deezerAllowed()) actions.push(button('Allow Deezer', askAboutCookies));
   }
   if (phase === 'ready') {
     status.push(round.error ?? (mode === 'host' ? 'Ready to listen?' : 'Fingers on the buzzers.'));
@@ -427,6 +429,12 @@ function render() {
   }));
 }
 
+// The banner explains the cookies before anyone agrees to them.
+function askAboutCookies() {
+  $('cookies').hidden = false;
+  $('cookies-no').focus();
+}
+
 function setBar(fraction) {
   $('bar').firstElementChild.style.width = `${Math.min(fraction, 1) * 100}%`;
 }
@@ -450,12 +458,10 @@ for (const answer of ['yes', 'no']) {
   $(`cookies-${answer}`).addEventListener('click', () => {
     localStorage.setItem(COOKIES, answer);
     $('cookies').hidden = true;
+    if (answer === 'yes' && game?.round.phase === 'error') nextRound();
   });
 }
-$('cookie-settings').addEventListener('click', () => {
-  $('cookies').hidden = false;
-  $('cookies-no').focus();
-});
+$('cookie-settings').addEventListener('click', askAboutCookies);
 $('cookies').hidden = localStorage.getItem(COOKIES) !== null;
 $('add-player').addEventListener('click', () => addPlayer().focus());
 $('quit').addEventListener('click', () => {

@@ -20,13 +20,14 @@ export async function findPreview(track, allowDeezer) {
   if (answered) return null;
   throw new Error(allowDeezer
     ? 'Could not reach the preview services. Check your connection or wait a minute.'
-    : 'Apple is not answering, probably because of too many searches. Wait a minute, or allow Deezer under "Cookie settings".');
+    : 'No answer from Apple, which provides the sound. Try again in a minute, or allow Deezer as a backup.');
 }
 
 async function searchApple(track) {
   const region = navigator.language.split('-')[1];
+  // Do not add media=music: Apple then redirects iPhones to its Music app instead of answering.
   const response = await fetch('https://itunes.apple.com/search?' + new URLSearchParams({
-    term: query(track), media: 'music', entity: 'song', limit: 15,
+    term: query(track), entity: 'song', limit: 15,
     country: /^[A-Z]{2}$/.test(region ?? '') ? region : 'US',
   }), { signal: AbortSignal.timeout(8_000) });
   if (!response.ok) throw new Error(`Apple preview search: ${response.status}`);
