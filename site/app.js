@@ -27,7 +27,10 @@ function saveForm() {
 
 function restoreForm() {
   const saved = JSON.parse(localStorage.getItem(FORM) ?? '{}');
-  for (const id of FIELDS) if (saved[id]) $(id).value = saved[id];
+  for (const id of FIELDS) {
+    if (saved[id]) $(id).value = saved[id];
+    if ($(id).selectedIndex === -1) $(id).selectedIndex = 0; // A saved option that no longer exists.
+  }
   if (!$('client-id').value) $('client-id').value = SPOTIFY_CLIENT_ID;
   $('redirect').textContent = redirectUri();
   setSource(saved.source === 'list' ? 'list' : 'playlist');
@@ -113,7 +116,7 @@ async function nextRound() {
   const g = game;
   audio.pause();
   if (g.number >= g.rounds) return finish();
-  g.round = { phase: 'loading', out: new Set(), wrong: new Set(), buzzed: null };
+  g.round = { phase: 'loading', out: new Set(), wrong: new Set(), buzzed: null, winner: null };
   render();
   if (!g.upcoming) prefetch(g);
   let song;
@@ -153,7 +156,8 @@ async function play(fromStart) {
   }
 }
 
-function snippetOver() {
+// Paused by hand or at the end of the snippet.
+function stopSnippet() {
   if (game?.round?.phase !== 'playing') return;
   audio.pause();
   game.round.phase = 'over';
@@ -169,6 +173,17 @@ function buzz(index) {
   audio.pause();
   render();
 }
+
+// Without buzzers: one player gets the point. Tap again to take it back, or another player to move it.
+function givePoint(index) {
+  const { round, players } = game;
+  if (!canGivePoint(round) || !players[index]) return;
+  if (round.winner !== null) players[round.winner].score--;
+  round.winner = round.winner === index ? null : index;
+  if (round.winner !== null) players[index].score++;
+  reveal();
+}
+const canGivePoint = (round) => ['over', 'revealed'].includes(round.phase);
 
 function wrongAnswer() {
   const { round, players } = game;
@@ -253,17 +268,20 @@ function render() {
     actions.push(button('Try again', nextRound, true));
   }
   if (phase === 'ready') {
-    status.push(round.error ?? 'Fingers on the buzzers.');
+    status.push(round.error ?? (mode === 'host' ? 'Ready to listen?' : 'Fingers on the buzzers.'));
     actions.push(button('Play snippet', () => play(true), true));
     if (round.error) actions.push(button('Skip song', nextRound));
   }
   if (phase === 'playing') {
-    status.push('Know it? Buzz!');
-    actions.push(button('Nobody knows', reveal));
+    status.push(mode === 'host' ? 'Which song is it?' : 'Know it? Buzz!');
+    actions.push(button('Pause', stopSnippet, true));
+    if (mode !== 'host') actions.push(button('Nobody knows', reveal));
   }
   if (phase === 'over') {
-    status.push('Snippet over. You can still buzz.');
-    actions.push(button('Play again', () => play(true), true), button('Show answer', reveal));
+    const paused = audio.currentTime < game.seconds && !audio.ended;
+    status.push(mode === 'host' ? 'Who got it? Tap the player to give a point.' : `${paused ? 'Paused' : 'Snippet over'}. You can still buzz.`);
+    if (paused) actions.push(button('Resume', () => play(false), true));
+    actions.push(button('Play again', () => play(true), !paused), button('Show answer', reveal));
   }
   if (phase === 'buzzed') {
     status.push(el('strong', {}, buzzer.name), mode === 'choice' ? 'Which song is it?' : 'Say the title and artist.');
@@ -278,7 +296,7 @@ function render() {
   if (revealed) {
     status.push(el('strong', {}, song.track.title), song.track.artists.join(', '));
     if (song.link) status.push(' · ', el('a', { href: song.link, target: '_blank', rel: 'noopener' }, song.service));
-    if (buzzer && mode === 'aloud') {
+    if (buzzer && mode === 'buzz') {
       for (const part of ['title', 'artist']) {
         const award = button(`${round.awarded[part] ? '✓ ' : ''}${buzzer.name}: ${part} +1`, () => toggleAward(part));
         award.setAttribute('aria-pressed', round.awarded[part]);
@@ -292,11 +310,12 @@ function render() {
   $('actions').replaceChildren(...actions);
 
   $('buzzers').replaceChildren(...players.map((player, i) => {
+    const host = mode === 'host';
     const node = el('button', {
-      className: round.buzzed === i ? 'active' : round.out.has(i) ? 'out' : '',
-      disabled: !['playing', 'over'].includes(phase) || round.out.has(i),
-      onpointerdown: () => buzz(i),
-      onclick: () => buzz(i), // Keyboard and assistive technology.
+      className: (host ? round.winner : round.buzzed) === i ? 'active' : round.out.has(i) ? 'out' : '',
+      disabled: host ? !canGivePoint(round) : !['playing', 'over'].includes(phase) || round.out.has(i),
+      onpointerdown: host ? null : () => buzz(i), // Buzzing must not wait for the finger to lift.
+      onclick: () => (host ? givePoint(i) : buzz(i)),
     }, player.name, el('span', {}, String(player.score)), el('small', {}, `Key ${i + 1}`));
     node.style.setProperty('--c', COLORS[i]);
     return node;
@@ -312,12 +331,13 @@ function setBar(fraction) {
 audio.addEventListener('timeupdate', () => {
   if (game?.round?.phase !== 'playing') return;
   setBar(audio.currentTime / game.seconds);
-  if (audio.currentTime >= game.seconds) snippetOver();
+  if (audio.currentTime >= game.seconds) stopSnippet();
 });
-audio.addEventListener('ended', snippetOver);
+audio.addEventListener('ended', stopSnippet);
 
 document.addEventListener('keydown', (event) => {
-  if (game && !event.repeat && /^[1-8]$/.test(event.key)) buzz(Number(event.key) - 1);
+  if (!game || event.repeat || !/^[1-8]$/.test(event.key)) return;
+  (game.mode === 'host' ? givePoint : buzz)(Number(event.key) - 1);
 });
 $('form').addEventListener('submit', (event) => { event.preventDefault(); start(); });
 $('switch-source').addEventListener('click', () => setSource(source === 'playlist' ? 'list' : 'playlist'));

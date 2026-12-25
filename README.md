@@ -1,10 +1,11 @@
 # Music Quiz
 
-Paste a Spotify playlist, play a snippet, and the first player to buzz guesses the song.
-One shared screen, up to 8 players, no server. Buzz by tapping, or with keys 1–8.
+Paste a Spotify playlist, play a snippet, and guess the song.
+One shared screen, up to 8 players, no server. Tap a player, or use keys 1–8.
 
-- **Say it aloud:** show the answer after the guess, then give a point each for title and artist.
-- **Four choices:** the app checks the answer. A wrong guess locks that player out for the round.
+- **Tap who got it** (standard): pause the song and tap the player who guessed it. They get a point and the answer appears. Tap again to undo, or tap someone else to move the point.
+- **Buzz, then say it:** the first to buzz guesses. Show the answer after the guess, then give a point each for title and artist.
+- **Buzz, four choices:** the app checks the answer. A wrong guess locks that player out for the round.
 
 ## Publish
 

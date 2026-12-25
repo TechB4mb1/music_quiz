@@ -15,7 +15,7 @@
   <main>
     <section id="setup">
       <h1>Music Quiz</h1>
-      <p class="lead">Play a snippet. First to buzz gets to guess.</p>
+      <p class="lead">Play a snippet. Guess the song. Collect points.</p>
       <form id="form" class="glass">
         <div id="playlist-source">
           <label for="playlist">Spotify playlist link</label>
@@ -45,8 +45,8 @@
             <select id="rounds"><option>5</option><option selected>10</option><option>15</option><option>20</option><option>30</option></select></div>
           <div><label for="seconds">Snippet</label>
             <select id="seconds"><option value="5">5 sec</option><option value="10">10 sec</option><option value="15" selected>15 sec</option><option value="30">30 sec</option></select></div>
-          <div><label for="mode">Answers</label>
-            <select id="mode"><option value="aloud">Say it aloud</option><option value="choice">Four choices</option></select></div>
+          <div><label for="mode">How to play</label>
+            <select id="mode"><option value="host">Tap who got it</option><option value="buzz">Buzz, then say it</option><option value="choice">Buzz, four choices</option></select></div>
         </div>
         <p id="message" role="alert"></p>
         <button class="primary" id="start">Start quiz</button>
