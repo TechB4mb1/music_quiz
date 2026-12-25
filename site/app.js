@@ -4,7 +4,7 @@ import { findPreview } from './previews.js';
 import { finishLogin, getToken, loadPlaylist, login, redirectUri } from './spotify.js';
 
 const $ = (id) => document.getElementById(id);
-const COLORS = ['#ff8a70', '#7cc8ff', '#8fdc8a', '#e3a5ff', '#fff', '#ffa0c8', '#75e0d0', '#d0c4b0'];
+const COLORS = ['#e03131', '#1971c2', '#2b8a3e', '#9c36b5', '#c2510c', '#c2255c', '#0b7285', '#5f3dc4'];
 const FIELDS = ['playlist', 'client-id', 'songs', 'players', 'rounds', 'seconds', 'mode'];
 const FORM = 'mq.form';
 const audio = new Audio();
@@ -132,7 +132,7 @@ async function nextRound() {
   g.number++;
   Object.assign(g.round, { phase: 'ready', song, awarded: { title: false, artist: false } });
   if (g.mode === 'choice') g.round.choices = makeChoices(song.track, g.tracks);
-  audio.src = song.audio;
+  audio.src = song.previewUrl;
   if (g.number < g.rounds) prefetch(g);
   render();
 }
@@ -207,6 +207,7 @@ function finish() {
   audio.pause();
   const { players, number } = game;
   game = null;
+  $('glow').className = '';
   if (!number) {
     show('setup');
     $('message').textContent = 'No previews were found for these songs.';
@@ -240,6 +241,8 @@ function render() {
   $('cover').hidden = !(revealed && song.cover);
   if (revealed && song.cover) $('cover').src = song.cover;
   else $('cover').removeAttribute('src');
+  $('glow').className = revealed && song.cover ? 'on' : '';
+  if (revealed && song.cover) $('glow').src = song.cover;
   if (phase === 'loading' || phase === 'ready') setBar(0);
 
   const status = [];
@@ -274,10 +277,10 @@ function render() {
   }
   if (revealed) {
     status.push(el('strong', {}, song.track.title), song.track.artists.join(', '));
-    if (song.link) status.push(' · ', el('a', { href: song.link, target: '_blank', rel: 'noopener' }, 'Apple Music'));
+    if (song.link) status.push(' · ', el('a', { href: song.link, target: '_blank', rel: 'noopener' }, song.service));
     if (buzzer && mode === 'aloud') {
       for (const part of ['title', 'artist']) {
-        const award = button(`${buzzer.name}: ${part} +1`, () => toggleAward(part));
+        const award = button(`${round.awarded[part] ? '✓ ' : ''}${buzzer.name}: ${part} +1`, () => toggleAward(part));
         award.setAttribute('aria-pressed', round.awarded[part]);
         actions.push(award);
       }
@@ -290,11 +293,11 @@ function render() {
 
   $('buzzers').replaceChildren(...players.map((player, i) => {
     const node = el('button', {
-      className: round.buzzed === i ? 'active' : '',
+      className: round.buzzed === i ? 'active' : round.out.has(i) ? 'out' : '',
       disabled: !['playing', 'over'].includes(phase) || round.out.has(i),
       onpointerdown: () => buzz(i),
       onclick: () => buzz(i), // Keyboard and assistive technology.
-    }, player.name, el('span', {}, String(player.score)), `Key ${i + 1}`);
+    }, player.name, el('span', {}, String(player.score)), el('small', {}, `Key ${i + 1}`));
     node.style.setProperty('--c', COLORS[i]);
     return node;
   }));

@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101428">
   <title>Music Quiz</title>
   <meta name="description" content="Paste a playlist, play a snippet, guess the song.">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'><circle cx='5' cy='5' r='5'/><circle cx='5' cy='5' r='2' fill='%23ff5a36'/></svg>">
@@ -10,11 +11,12 @@
   <script type="module" src="app.js"></script>
 </head>
 <body>
+  <div id="backdrop" aria-hidden="true"><img id="glow" alt=""></div>
   <main>
     <section id="setup">
       <h1>Music Quiz</h1>
       <p class="lead">Play a snippet. First to buzz gets to guess.</p>
-      <form id="form">
+      <form id="form" class="glass">
         <div id="playlist-source">
           <label for="playlist">Spotify playlist link</label>
           <input id="playlist" placeholder="https://open.spotify.com/playlist/…" autocomplete="off">
@@ -53,16 +55,18 @@
 
     <section id="game" hidden>
       <header><span id="progress"></span><button class="link" id="quit">End quiz</button></header>
+      <div id="stage" class="glass">
       <div id="record"><img id="cover" alt="" hidden></div>
       <div id="bar"><i></i></div>
       <div id="status" aria-live="polite"></div>
       <div id="actions"></div>
+      </div>
       <div id="buzzers"></div>
     </section>
 
     <section id="result" hidden>
       <h1 id="winner"></h1>
-      <ol id="ranking"></ol>
+      <ol id="ranking" class="glass"></ol>
       <button class="primary" id="again">New quiz</button>
     </section>
   </main>

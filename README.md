@@ -25,8 +25,8 @@ Without Spotify, choose "Paste a song list" and enter `Artist - Title` lines.
 
 ## Good to know
 
-- Audio is a 30-second preview from Apple's iTunes Search API. It is often from the middle of the song. Songs without a matching preview are skipped.
-- Spotify's [Developer Policy](https://developer.spotify.com/policy) does not allow games or quizzes built on its platform, and Apple's terms limit previews to promoting its store. Spotify could disable your app. The song list mode does not use Spotify.
+- Audio is a 30-second preview from Apple's iTunes Search API, or from Deezer when Apple has no match or is rate-limiting. It is often from the middle of the song. Songs without a matching preview are skipped.
+- Spotify's [Developer Policy](https://developer.spotify.com/policy) does not allow games or quizzes built on its platform, and Apple's terms limit previews to promoting its store. Check Deezer's terms too before using this beyond private play. Spotify could disable your app. The song list mode does not use Spotify.
 
 ## Develop
 
