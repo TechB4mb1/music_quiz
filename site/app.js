@@ -1,0 +1,330 @@
+import { SPOTIFY_CLIENT_ID } from './config.js';
+import { makeChoices, parsePlaylistId, parseSongList, shuffle } from './lib.js';
+import { findPreview } from './previews.js';
+import { finishLogin, getToken, loadPlaylist, login, redirectUri } from './spotify.js';
+
+const $ = (id) => document.getElementById(id);
+const COLORS = ['#e03131', '#1971c2', '#2b8a3e', '#9c36b5', '#c2510c', '#c2255c', '#0b7285', '#5f3dc4'];
+const FIELDS = ['playlist', 'client-id', 'songs', 'players', 'rounds', 'seconds', 'mode'];
+const FORM = 'mq.form';
+const audio = new Audio();
+
+let source = 'playlist';
+let game = null;
+
+/* ---------- Setup ---------- */
+
+function setSource(next) {
+  source = next;
+  $('playlist-source').hidden = source !== 'playlist';
+  $('list-source').hidden = source !== 'list';
+  $('switch-source').textContent = source === 'playlist' ? 'No Spotify? Paste a song list instead' : 'Use a Spotify playlist instead';
+}
+
+function saveForm() {
+  localStorage.setItem(FORM, JSON.stringify({ source, ...Object.fromEntries(FIELDS.map((id) => [id, $(id).value])) }));
+}
+
+function restoreForm() {
+  const saved = JSON.parse(localStorage.getItem(FORM) ?? '{}');
+  for (const id of FIELDS) if (saved[id]) $(id).value = saved[id];
+  if (!$('client-id').value) $('client-id').value = SPOTIFY_CLIENT_ID;
+  $('redirect').textContent = redirectUri();
+  setSource(saved.source === 'list' ? 'list' : 'playlist');
+}
+
+function show(section) {
+  for (const id of ['setup', 'game', 'result']) $(id).hidden = id !== section;
+}
+
+async function loadTracks() {
+  if (source === 'list') {
+    const tracks = parseSongList($('songs').value);
+    if (!tracks.length) throw new Error('Enter at least one song as "Artist - Title".');
+    return tracks;
+  }
+  const id = parsePlaylistId($('playlist').value);
+  if (!id) throw new Error('That is not a Spotify playlist link.');
+  const clientId = $('client-id').value.trim();
+  if (!clientId) {
+    $('spotify-setup').open = true;
+    throw new Error('Set up the Spotify connection first.');
+  }
+  const token = getToken(clientId);
+  if (!token) {
+    await login(clientId);
+    return null; // The browser is leaving for Spotify; the quiz starts on return.
+  }
+  const tracks = await loadPlaylist(id, token);
+  if (!tracks.length) throw new Error('This playlist has no songs that can be used.');
+  return tracks;
+}
+
+async function start() {
+  saveForm();
+  $('start').disabled = true;
+  $('message').textContent = 'Loading songs…';
+  try {
+    const tracks = await loadTracks();
+    if (!tracks) return;
+    const mode = $('mode').value;
+    if (mode === 'choice' && tracks.length < 4) throw new Error('Four choices needs at least 4 different songs.');
+    const names = $('players').value.split(',').map((n) => n.trim()).filter(Boolean).slice(0, 8);
+    game = {
+      tracks,
+      queue: shuffle(tracks),
+      mode,
+      rounds: Math.min(Number($('rounds').value), tracks.length),
+      seconds: Number($('seconds').value),
+      players: (names.length ? names : ['Player 1']).map((name) => ({ name, score: 0 })),
+      number: 0,
+      round: null,
+      upcoming: null,
+    };
+    $('message').textContent = '';
+    show('game');
+    nextRound();
+  } catch (error) {
+    $('message').textContent = error.message;
+  } finally {
+    $('start').disabled = false;
+  }
+}
+
+/* ---------- Game ---------- */
+
+// Next song that has a preview, or null when the list is used up.
+async function findNextSong(g) {
+  while (g.queue.length) {
+    const track = g.queue[0];
+    const preview = await findPreview(track); // On error the song stays queued for a retry.
+    g.queue.shift();
+    if (preview) return { track, ...preview };
+  }
+  return null;
+}
+
+function prefetch(g) {
+  g.upcoming = findNextSong(g);
+  g.upcoming.catch(() => {}); // Reported when the round starts.
+}
+
+async function nextRound() {
+  const g = game;
+  audio.pause();
+  if (g.number >= g.rounds) return finish();
+  g.round = { phase: 'loading', out: new Set(), wrong: new Set(), buzzed: null };
+  render();
+  if (!g.upcoming) prefetch(g);
+  let song;
+  try {
+    song = await g.upcoming;
+  } catch (error) {
+    if (game !== g) return;
+    g.upcoming = null;
+    g.round.phase = 'error';
+    g.round.error = error.message;
+    return render();
+  }
+  if (game !== g) return;
+  g.upcoming = null;
+  if (!song) return finish();
+  g.number++;
+  Object.assign(g.round, { phase: 'ready', song, awarded: { title: false, artist: false } });
+  if (g.mode === 'choice') g.round.choices = makeChoices(song.track, g.tracks);
+  audio.src = song.previewUrl;
+  if (g.number < g.rounds) prefetch(g);
+  render();
+}
+
+async function play(fromStart) {
+  const { round } = game;
+  if (fromStart) audio.currentTime = 0;
+  round.phase = 'playing';
+  render();
+  try {
+    await audio.play();
+  } catch (error) {
+    // AbortError just means someone buzzed before playback began.
+    if (error.name === 'AbortError' || game?.round !== round || round.phase !== 'playing') return;
+    round.phase = 'ready';
+    round.error = 'This song could not be played. Try again or skip it.';
+    render();
+  }
+}
+
+function snippetOver() {
+  if (game?.round?.phase !== 'playing') return;
+  audio.pause();
+  game.round.phase = 'over';
+  render();
+}
+
+function buzz(index) {
+  const round = game?.round;
+  if (!round || !['playing', 'over'].includes(round.phase) || round.out.has(index) || !game.players[index]) return;
+  round.resume = round.phase === 'playing';
+  round.phase = 'buzzed';
+  round.buzzed = index;
+  audio.pause();
+  render();
+}
+
+function wrongAnswer() {
+  const { round, players } = game;
+  round.out.add(round.buzzed);
+  round.buzzed = null;
+  if (round.out.size === players.length) return reveal();
+  if (round.resume) return play(false);
+  round.phase = 'over';
+  render();
+}
+
+function choose(track) {
+  const { round, players } = game;
+  if (track !== round.song.track) {
+    round.wrong.add(track);
+    return wrongAnswer();
+  }
+  players[round.buzzed].score++;
+  reveal();
+}
+
+function reveal() {
+  audio.pause();
+  game.round.phase = 'revealed';
+  render();
+}
+
+function toggleAward(part) {
+  const { round, players } = game;
+  round.awarded[part] = !round.awarded[part];
+  players[round.buzzed].score += round.awarded[part] ? 1 : -1;
+  render();
+}
+
+function finish() {
+  audio.pause();
+  const { players, number } = game;
+  game = null;
+  $('glow').className = '';
+  if (!number) {
+    show('setup');
+    $('message').textContent = 'No previews were found for these songs.';
+    return;
+  }
+  const ranking = [...players].sort((a, b) => b.score - a.score);
+  const best = ranking[0].score;
+  const winners = ranking.filter((p) => p.score === best).map((p) => p.name);
+  $('winner').textContent = best === 0 ? 'Nobody scored' : players.length === 1 ? 'Quiz over' : `${winners.join(' & ')} ${winners.length > 1 ? 'win' : 'wins'}`;
+  $('ranking').replaceChildren(...ranking.map((p) => el('li', {}, el('span', {}, p.name), el('span', {}, String(p.score)))));
+  show('result');
+}
+
+/* ---------- Rendering ---------- */
+
+function el(tag, props = {}, ...children) {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children);
+  return node;
+}
+const button = (label, onclick, primary = false) => el('button', { onclick, className: primary ? 'primary' : '' }, label);
+
+function render() {
+  const { round, players, mode } = game;
+  const { phase, song } = round;
+  const revealed = phase === 'revealed';
+  const buzzer = players[round.buzzed];
+
+  $('progress').textContent = `Song ${Math.max(game.number, 1)} of ${game.rounds}`;
+  $('record').className = phase === 'playing' ? 'spin' : revealed && song.cover ? 'shown' : '';
+  $('cover').hidden = !(revealed && song.cover);
+  if (revealed && song.cover) $('cover').src = song.cover;
+  else $('cover').removeAttribute('src');
+  $('glow').className = revealed && song.cover ? 'on' : '';
+  if (revealed && song.cover) $('glow').src = song.cover;
+  if (phase === 'loading' || phase === 'ready') setBar(0);
+
+  const status = [];
+  const actions = [];
+  if (phase === 'loading') status.push('Finding the next song…');
+  if (phase === 'error') {
+    status.push(round.error);
+    actions.push(button('Try again', nextRound, true));
+  }
+  if (phase === 'ready') {
+    status.push(round.error ?? 'Fingers on the buzzers.');
+    actions.push(button('Play snippet', () => play(true), true));
+    if (round.error) actions.push(button('Skip song', nextRound));
+  }
+  if (phase === 'playing') {
+    status.push('Know it? Buzz!');
+    actions.push(button('Nobody knows', reveal));
+  }
+  if (phase === 'over') {
+    status.push('Snippet over. You can still buzz.');
+    actions.push(button('Play again', () => play(true), true), button('Show answer', reveal));
+  }
+  if (phase === 'buzzed') {
+    status.push(el('strong', {}, buzzer.name), mode === 'choice' ? 'Which song is it?' : 'Say the title and artist.');
+    if (mode === 'choice') {
+      actions.push(...round.choices.map((track) => el('button', {
+        disabled: round.wrong.has(track), onclick: () => choose(track),
+      }, el('b', {}, track.title), track.artists.join(', '))));
+    } else {
+      actions.push(button('Show answer', reveal, true), button('No idea, play on', wrongAnswer));
+    }
+  }
+  if (revealed) {
+    status.push(el('strong', {}, song.track.title), song.track.artists.join(', '));
+    if (song.link) status.push(' · ', el('a', { href: song.link, target: '_blank', rel: 'noopener' }, song.service));
+    if (buzzer && mode === 'aloud') {
+      for (const part of ['title', 'artist']) {
+        const award = button(`${round.awarded[part] ? '✓ ' : ''}${buzzer.name}: ${part} +1`, () => toggleAward(part));
+        award.setAttribute('aria-pressed', round.awarded[part]);
+        actions.push(award);
+      }
+    }
+    actions.push(button(game.number >= game.rounds ? 'See results' : 'Next song', nextRound, true));
+  }
+  $('status').replaceChildren(...status);
+  $('actions').className = phase === 'buzzed' && mode === 'choice' ? 'choices' : '';
+  $('actions').replaceChildren(...actions);
+
+  $('buzzers').replaceChildren(...players.map((player, i) => {
+    const node = el('button', {
+      className: round.buzzed === i ? 'active' : round.out.has(i) ? 'out' : '',
+      disabled: !['playing', 'over'].includes(phase) || round.out.has(i),
+      onpointerdown: () => buzz(i),
+      onclick: () => buzz(i), // Keyboard and assistive technology.
+    }, player.name, el('span', {}, String(player.score)), el('small', {}, `Key ${i + 1}`));
+    node.style.setProperty('--c', COLORS[i]);
+    return node;
+  }));
+}
+
+function setBar(fraction) {
+  $('bar').firstElementChild.style.width = `${Math.min(fraction, 1) * 100}%`;
+}
+
+/* ---------- Events ---------- */
+
+audio.addEventListener('timeupdate', () => {
+  if (game?.round?.phase !== 'playing') return;
+  setBar(audio.currentTime / game.seconds);
+  if (audio.currentTime >= game.seconds) snippetOver();
+});
+audio.addEventListener('ended', snippetOver);
+
+document.addEventListener('keydown', (event) => {
+  if (game && !event.repeat && /^[1-8]$/.test(event.key)) buzz(Number(event.key) - 1);
+});
+$('form').addEventListener('submit', (event) => { event.preventDefault(); start(); });
+$('switch-source').addEventListener('click', () => setSource(source === 'playlist' ? 'list' : 'playlist'));
+$('quit').addEventListener('click', finish);
+$('again').addEventListener('click', () => show('setup'));
+
+restoreForm();
+finishLogin()
+  .then((loggedIn) => loggedIn && start())
+  .catch((error) => { $('message').textContent = error.message; });

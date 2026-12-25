@@ -1,0 +1,75 @@
+// Pure helpers, no DOM access. Tested in test/lib.test.js.
+
+export function parsePlaylistId(input) {
+  const text = input.trim();
+  const match = text.match(/(?:open\.spotify\.com\/(?:[\w-]+\/)*playlist\/|spotify:playlist:)([A-Za-z0-9]{22})(?![A-Za-z0-9])/);
+  if (match) return match[1];
+  return /^[A-Za-z0-9]{22}$/.test(text) ? text : null;
+}
+
+// One song per line: "Artist - Title".
+export function parseSongList(text) {
+  return dedupe(text.split('\n').flatMap((line) => {
+    const match = line.trim().match(/^(.+?)\s+[-–—]\s+(.+)$/);
+    return match ? [{ artists: [match[1]], title: match[2] }] : [];
+  }));
+}
+
+// Spotify renamed `track` to `item`, and `track` can now be a boolean.
+export function tracksFromItems(items) {
+  return items.flatMap((entry) => {
+    const track = [entry?.item, entry?.track].find((t) => t && typeof t === 'object');
+    if (!track?.name || track.type === 'episode' || !track.artists?.length) return [];
+    return [{ title: track.name, artists: track.artists.map((a) => a.name) }];
+  });
+}
+
+// Drop "- 2011 Remaster", "(feat. X)" and similar.
+export function cleanTitle(title) {
+  const cleaned = title
+    .replace(/\s*[([](?:feat|ft|with|from|remaster|\d{4}\s+remaster)[^)\]]*[)\]]/gi, '')
+    .replace(/\s+-\s+(?:.*(?:remaster|version|edit|mix|mono|stereo|live|from).*)$/i, '')
+    .trim();
+  return cleaned || title;
+}
+
+export function normalize(text) {
+  return text.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase()
+    .replace(/&/g, ' and ').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+}
+
+export function dedupe(tracks) {
+  const seen = new Set();
+  return tracks.filter((t) => {
+    const key = `${normalize(t.artists[0])}|${normalize(cleanTitle(t.title))}`;
+    return !seen.has(key) && seen.add(key);
+  });
+}
+
+// Only accept a result that is really this song; a wrong clip would ruin the round.
+export function pickPreview(track, results) {
+  const title = normalize(cleanTitle(track.title));
+  const artists = track.artists.map(normalize);
+  const matches = results.filter((r) => {
+    if (!r.previewUrl || !r.trackName || !r.artistName) return false;
+    const artist = ` ${normalize(r.artistName)} `;
+    return normalize(cleanTitle(r.trackName)) === title
+      && artists.some((a) => a && (artist.includes(` ${a} `) || ` ${a} `.includes(artist)));
+  });
+  const wanted = normalize(track.title);
+  return matches.find((r) => normalize(r.trackName) === wanted) ?? matches[0] ?? null;
+}
+
+export function shuffle(list, random = Math.random) {
+  const out = [...list];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+
+export function makeChoices(answer, tracks, random = Math.random) {
+  const others = shuffle(tracks.filter((t) => t !== answer), random).slice(0, 3);
+  return shuffle([answer, ...others], random);
+}

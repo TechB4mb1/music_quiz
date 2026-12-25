@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101428">
+  <title>Music Quiz</title>
+  <meta name="description" content="Paste a playlist, play a snippet, guess the song.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'><circle cx='5' cy='5' r='5'/><circle cx='5' cy='5' r='2' fill='%23ff5a36'/></svg>">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <div id="backdrop" aria-hidden="true"><img id="glow" alt=""></div>
+  <main>
+    <section id="setup">
+      <h1>Music Quiz</h1>
+      <p class="lead">Play a snippet. First to buzz gets to guess.</p>
+      <form id="form" class="glass">
+        <div id="playlist-source">
+          <label for="playlist">Spotify playlist link</label>
+          <input id="playlist" placeholder="https://open.spotify.com/playlist/…" autocomplete="off">
+          <details id="spotify-setup">
+            <summary>Spotify connection (one-time setup)</summary>
+            <ol>
+              <li>Open the <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">Spotify dashboard</a> (needs Premium) and create an app with “Web API”.</li>
+              <li>Add this redirect URI: <code id="redirect"></code></li>
+              <li>Paste the app’s Client ID here:</li>
+            </ol>
+            <label for="client-id">Client ID</label>
+            <input id="client-id" autocomplete="off" spellcheck="false">
+          </details>
+        </div>
+        <div id="list-source" hidden>
+          <label for="songs">Songs, one per line</label>
+          <textarea id="songs" rows="7" placeholder="Queen - Bohemian Rhapsody&#10;ABBA - Dancing Queen"></textarea>
+        </div>
+        <button type="button" class="link" id="switch-source"></button>
+
+        <label for="players">Players, separated by commas (up to 8)</label>
+        <input id="players" placeholder="Anna, Ben, Chris" autocomplete="off">
+
+        <div class="row">
+          <div><label for="rounds">Songs</label>
+            <select id="rounds"><option>5</option><option selected>10</option><option>15</option><option>20</option><option>30</option></select></div>
+          <div><label for="seconds">Snippet</label>
+            <select id="seconds"><option value="5">5 sec</option><option value="10">10 sec</option><option value="15" selected>15 sec</option><option value="30">30 sec</option></select></div>
+          <div><label for="mode">Answers</label>
+            <select id="mode"><option value="aloud">Say it aloud</option><option value="choice">Four choices</option></select></div>
+        </div>
+        <p id="message" role="alert"></p>
+        <button class="primary" id="start">Start quiz</button>
+      </form>
+    </section>
+
+    <section id="game" hidden>
+      <header><span id="progress"></span><button class="link" id="quit">End quiz</button></header>
+      <div id="stage" class="glass">
+      <div id="record"><img id="cover" alt="" hidden></div>
+      <div id="bar"><i></i></div>
+      <div id="status" aria-live="polite"></div>
+      <div id="actions"></div>
+      </div>
+      <div id="buzzers"></div>
+    </section>
+
+    <section id="result" hidden>
+      <h1 id="winner"></h1>
+      <ol id="ranking" class="glass"></ol>
+      <button class="primary" id="again">New quiz</button>
+    </section>
+  </main>
+</body>
+</html>
