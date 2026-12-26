@@ -7,6 +7,14 @@ export function parsePlaylistId(input) {
   return /^[A-Za-z0-9]{22}$/.test(text) ? text : null;
 }
 
+// Setup links carry the Client ID behind the '#', which browsers do not send to the server.
+export const isClientId = (text) => /^[A-Za-z0-9]{32}$/.test(text);
+export const setupLink = (page, clientId) => `${page}#client=${clientId}`;
+export function clientIdFromHash(hash) {
+  const id = hash.startsWith('#client=') ? hash.slice(8) : '';
+  return isClientId(id) ? id : null;
+}
+
 // One song per line: "Artist - Title".
 export function parseSongList(text) {
   return dedupe(text.split('\n').flatMap((line) => {

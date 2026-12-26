@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import { TEXTS } from '../site/i18n.js';
-import { cleanTitle, httpsUrl, parsePlaylistId, parseSongList, pickPreview, spotifyUrl, tracksFromItems } from '../site/lib.js';
+import { cleanTitle, clientIdFromHash, httpsUrl, parsePlaylistId, parseSongList, pickPreview, setupLink, spotifyUrl, tracksFromItems } from '../site/lib.js';
 
 const ID = '37i9dQZF1DXcBWIGoYBM5M';
 
@@ -63,4 +63,10 @@ test('every used text key exists, and every key is used', () => {
   const code = readdirSync(site).filter((f) => /html|js$/.test(f) && f !== 'i18n.js').map((f) => readFileSync(new URL(f, site), 'utf8')).join('');
   const used = new Set([...code.matchAll(/['"]((?:page|setup|game|button|confirm|result|cookies|error)\.\w+)['"]/g)].map((m) => m[1]));
   assert.deepEqual([...used].sort(), Object.keys(TEXTS.en).sort());
+});
+
+test('setup links carry a valid Client ID only', () => {
+  const id = '0123456789abcdef0123456789abcdef';
+  assert.equal(clientIdFromHash(new URL(setupLink('https://x.test/quiz/', id)).hash), id);
+  for (const bad of ['', '#', '#client=', '#client=short', `#client=${id}0`, `#client=${id.slice(1)}<`, `#other=${id}`]) assert.equal(clientIdFromHash(bad), null);
 });

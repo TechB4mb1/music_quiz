@@ -24,6 +24,7 @@ If publishing fails because of a problem at GitHub, open the run under **Actions
 3. Enter the Client ID in the app, or save it for everyone in `site/config.js`. Never publish the Client Secret.
 
 Only the host logs in. Up to 5 other Spotify accounts can be added under "User Management".
+To let one of them host, use "Share setup with a friend" under "Spotify connection": the link fills in your Client ID on their phone.
 Spotify's own playlists (such as "Today's Top Hits") can't be read; copy the songs into your own.
 
 Without Spotify, choose "Paste a song list" and enter `Artist - Title` lines.

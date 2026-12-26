@@ -1,6 +1,6 @@
 import { SPOTIFY_CLIENT_ID } from './config.js';
 import { getLanguage, setLanguage, t } from './i18n.js';
-import { parsePlaylistId, parseSongList, shuffle, spotifyUrl } from './lib.js';
+import { clientIdFromHash, isClientId, parsePlaylistId, parseSongList, setupLink, shuffle, spotifyUrl } from './lib.js';
 import { findPreview } from './previews.js';
 import { finishLogin, getToken, loadPlaylist, login, redirectUri } from './spotify.js';
 
@@ -34,6 +34,7 @@ function applyLanguage() {
   for (const node of document.querySelectorAll('[data-i18n-label]')) node.setAttribute('aria-label', t(node.dataset.i18nLabel));
   for (const node of document.querySelectorAll('[data-language]')) node.setAttribute('aria-pressed', node.dataset.language === getLanguage());
   setSource(source);
+  $('share-status').textContent = '';
   updatePlayers();
   showMessage(...(message ?? []));
   if (game?.round) render();
@@ -128,6 +129,38 @@ function restoreForm() {
   if (!$('client-id').value) $('client-id').value = SPOTIFY_CLIENT_ID;
   $('redirect').textContent = redirectUri();
   setSource(saved.source === 'list' ? 'list' : 'playlist');
+}
+
+async function shareSetup() {
+  const status = (text) => { $('share-status').textContent = text; };
+  const clientId = $('client-id').value.trim();
+  if (!isClientId(clientId)) return status(t('error.clientId'));
+  const url = setupLink(redirectUri(), clientId);
+  status('');
+  if (navigator.share) {
+    try {
+      return await navigator.share({ title: t('page.title'), text: t('setup.shareText'), url });
+    } catch (error) {
+      if (error.name === 'AbortError') return; // Closed without sharing.
+    }
+  }
+  try {
+    await navigator.clipboard.writeText(url);
+    status(t('setup.copied'));
+  } catch {
+    status(url); // Copying is blocked: show the link so it can be copied by hand.
+  }
+}
+
+// Takes over the Client ID when the page was opened with a setup link.
+function receiveSetup() {
+  const clientId = clientIdFromHash(location.hash);
+  if (!clientId) return;
+  history.replaceState(null, '', location.pathname + location.search);
+  $('client-id').value = clientId;
+  setSource('playlist');
+  saveForm();
+  showMessage('setup.received');
 }
 
 function show(section) {
@@ -503,6 +536,8 @@ for (const answer of ['yes', 'no']) {
 }
 $('cookie-settings').addEventListener('click', askAboutCookies);
 $('cookies').hidden = localStorage.getItem(COOKIES) !== null;
+$('share').addEventListener('click', shareSetup);
+addEventListener('hashchange', receiveSetup); // A setup link opened while the quiz is already open.
 $('add-player').addEventListener('click', () => addPlayer().focus());
 $('quit').addEventListener('click', () => {
   stopSnippet();
@@ -527,6 +562,7 @@ for (const node of document.querySelectorAll('[data-language]')) {
 }
 
 restoreForm();
+receiveSetup();
 applyLanguage();
 finishLogin()
   .then((loggedIn) => (loggedIn ? start() : restoreGame()))
