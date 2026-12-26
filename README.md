@@ -15,6 +15,8 @@ One shared screen, up to 8 players, no server. Each player can have an animal em
    Private repositories need a paid GitHub plan for Pages; otherwise make the repository public.
 2. Push to `main`. The site appears at `https://<user>.github.io/<repository>/`.
 
+If publishing fails because of a problem at GitHub, open the run under **Actions** and choose **Re-run failed jobs**.
+
 ## Connect Spotify (once)
 
 1. Create an app in the [Spotify dashboard](https://developer.spotify.com/dashboard) with "Web API" selected. This needs Spotify Premium.
