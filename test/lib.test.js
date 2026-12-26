@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
-import { cleanTitle, dedupe, httpsUrl, makeChoices, parsePlaylistId, parseSongList, pickPreview, spotifyUrl, tracksFromItems } from '../site/lib.js';
+import { TEXTS } from '../site/i18n.js';
+import { cleanTitle, httpsUrl, parsePlaylistId, parseSongList, pickPreview, spotifyUrl, tracksFromItems } from '../site/lib.js';
 
 const ID = '37i9dQZF1DXcBWIGoYBM5M';
 
@@ -37,13 +39,6 @@ test('only picks a preview of the right song', () => {
   assert.equal(pickPreview(track, [hit('Karaoke Band', 'Deja Vu')]), null);
 });
 
-test('choices contain the answer once', () => {
-  const tracks = dedupe('abcdef'.split('').map((title) => ({ title, artists: ['x'] })));
-  const choices = makeChoices(tracks[2], tracks);
-  assert.equal(new Set(choices).size, 4);
-  assert.ok(choices.includes(tracks[2]));
-});
-
 test('only lets https links through', () => {
   assert.equal(httpsUrl('https://www.deezer.com/track/1'), 'https://www.deezer.com/track/1');
   for (const bad of ['javascript:alert(1)', 'http://x', '', null, {}]) assert.equal(httpsUrl(bad), undefined);
@@ -53,4 +48,19 @@ test('links to the song on Spotify', () => {
   const [track] = tracksFromItems([{ item: { type: 'track', id: ID, name: 'A', artists: [{ name: 'B' }] } }]);
   assert.equal(spotifyUrl(track), `https://open.spotify.com/track/${ID}`);
   assert.equal(spotifyUrl({ title: 'Back/Black - Live', artists: ['AC/DC'] }), 'https://open.spotify.com/search/AC%2FDC%20Back%2FBlack');
+});
+
+test('every text exists in both languages', () => {
+  assert.deepEqual(Object.keys(TEXTS.de), Object.keys(TEXTS.en));
+  for (const key of Object.keys(TEXTS.en)) {
+    const values = (text) => text.match(/\{\w+\}/g) ?? [];
+    assert.deepEqual(values(TEXTS.de[key]), values(TEXTS.en[key]), key);
+  }
+});
+
+test('every used text key exists, and every key is used', () => {
+  const site = new URL('../site/', import.meta.url);
+  const code = readdirSync(site).filter((f) => /html|js$/.test(f) && f !== 'i18n.js').map((f) => readFileSync(new URL(f, site), 'utf8')).join('');
+  const used = new Set([...code.matchAll(/['"]((?:page|setup|game|button|confirm|result|cookies|error)\.\w+)['"]/g)].map((m) => m[1]));
+  assert.deepEqual([...used].sort(), Object.keys(TEXTS.en).sort());
 });

@@ -15,48 +15,49 @@
   <div id="backdrop" aria-hidden="true"><img id="glow" alt=""></div>
   <main>
     <section id="setup">
-      <h1>Music Quiz</h1>
-      <p class="lead">Play a snippet. Guess the song. Collect points.</p>
+      <div class="language" role="group" data-i18n-label="page.language"><button type="button" data-language="de" lang="de">Deutsch</button><button type="button" data-language="en" lang="en">English</button></div>
+      <h1 data-i18n="page.title">Music Quiz</h1>
+      <p class="lead" data-i18n="page.lead">Play a snippet. Guess the song. Collect points.</p>
       <form id="form" class="glass">
         <div id="playlist-source">
-          <label for="playlist">Spotify playlist link</label>
+          <label for="playlist" data-i18n="setup.playlist">Spotify playlist link</label>
           <input id="playlist" placeholder="https://open.spotify.com/playlist/…" autocomplete="off">
           <details id="spotify-setup">
-            <summary>Spotify connection (one-time setup)</summary>
+            <summary data-i18n="setup.connection">Spotify connection (one-time setup)</summary>
             <ol>
-              <li>Open the <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">Spotify dashboard</a> (needs Premium) and create an app with “Web API”.</li>
-              <li>Add this redirect URI: <code id="redirect"></code></li>
-              <li>Paste the app’s Client ID here:</li>
+              <li><span data-i18n="setup.open">Open the</span> <a data-i18n="setup.dashboard" href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">Spotify dashboard</a> <span data-i18n="setup.create">(needs Premium) and create an app with “Web API”.</span></li>
+              <li><span data-i18n="setup.redirect">Add this redirect URI:</span> <code id="redirect"></code></li>
+              <li data-i18n="setup.paste">Paste the app’s Client ID here:</li>
             </ol>
             <label for="client-id">Client ID</label>
             <input id="client-id" autocomplete="off" spellcheck="false">
           </details>
         </div>
         <div id="list-source" hidden>
-          <label for="songs">Songs, one per line</label>
+          <label for="songs" data-i18n="setup.songs">Songs, one per line</label>
           <textarea id="songs" rows="7" placeholder="Queen - Bohemian Rhapsody&#10;ABBA - Dancing Queen"></textarea>
         </div>
         <button type="button" class="link" id="switch-source"></button>
 
         <fieldset>
-          <legend>Players</legend>
+          <legend data-i18n="setup.players">Players</legend>
           <div id="players"></div>
-          <button type="button" id="add-player">+ Add player</button>
+          <button type="button" id="add-player" data-i18n="setup.addPlayer">+ Add player</button>
         </fieldset>
 
         <div class="row">
-          <div><label for="seconds">Snippet</label>
-            <select id="seconds"><option value="5">5 sec</option><option value="10">10 sec</option><option value="15" selected>15 sec</option><option value="30">30 sec</option></select></div>
-          <div><label for="mode">How to play</label>
-            <select id="mode"><option value="host">Tap who got it</option><option value="buzz">Buzz, then say it</option><option value="choice">Buzz, four choices</option></select></div>
+          <div><label for="seconds" data-i18n="setup.snippet">Snippet</label>
+            <select id="seconds"><option value="5" data-i18n="setup.seconds" data-n="5">5 sec</option><option value="10" data-i18n="setup.seconds" data-n="10">10 sec</option><option value="15" selected data-i18n="setup.seconds" data-n="15">15 sec</option><option value="30" data-i18n="setup.seconds" data-n="30">30 sec</option></select></div>
+          <div><label for="mode" data-i18n="setup.mode">How to play</label>
+            <select id="mode"><option value="host" data-i18n="setup.host">Tap who got it</option><option value="buzz" data-i18n="setup.buzz">Buzz, then say it</option></select></div>
         </div>
         <p id="message" role="alert"></p>
-        <button class="primary" id="start">Start quiz</button>
+        <button class="primary" id="start" data-i18n="setup.start">Start quiz</button>
       </form>
     </section>
 
     <section id="game" hidden>
-      <header><span id="progress"></span><button class="link" id="quit">End quiz</button></header>
+      <header><span id="progress"></span><button class="link" id="quit" data-i18n="game.end">End quiz</button></header>
       <div id="stage" class="glass">
       <div id="record"><img id="cover" alt="" hidden></div>
       <div id="status" aria-live="polite"></div>
@@ -69,25 +70,30 @@
     <section id="result" hidden>
       <h1 id="winner"></h1>
       <ol id="ranking" class="glass"></ol>
-      <button class="primary" id="again">New quiz</button>
+      <button class="primary" id="again" data-i18n="result.again">New quiz</button>
     </section>
-    <footer><button class="link" id="cookie-settings">Cookie settings</button></footer>
+    <footer><div class="language" role="group" data-i18n-label="page.language"><button type="button" data-language="de" lang="de">Deutsch</button><button type="button" data-language="en" lang="en">English</button></div><button class="link" id="cookie-settings" data-i18n="cookies.settings">Cookie settings</button></footer>
     <section id="cookies" class="glass" aria-labelledby="cookies-title" hidden>
-      <h2 id="cookies-title">Allow cookies from Deezer?</h2>
-      <p>The quiz sets no cookies itself. When Apple has no preview for a song, it can ask Deezer, which saves cookies in your browser, including a unique ID. Without Deezer, more songs may be skipped.</p>
-      <p>Your settings and current game are stored only on this device, because the quiz needs them.</p>
+      <h2 id="cookies-title" data-i18n="cookies.title">Allow cookies from Deezer?</h2>
+      <p data-i18n="cookies.deezer">The quiz sets no cookies itself. When Apple has no preview for a song, it can ask Deezer, which saves cookies in your browser, including a unique ID. Without Deezer, more songs may be skipped.</p>
+      <p data-i18n="cookies.storage">Your settings and current game are stored only on this device, because the quiz needs them.</p>
       <div>
-        <button id="cookies-no">Without Deezer</button>
-        <button id="cookies-yes">Allow Deezer</button>
+        <button id="cookies-no" data-i18n="cookies.no">Without Deezer</button>
+        <button id="cookies-yes" data-i18n="button.deezer">Allow Deezer</button>
       </div>
     </section>
 
+    <dialog id="emojis" class="glass" aria-labelledby="emojis-title">
+      <h2 id="emojis-title" data-i18n="setup.pickEmoji">Choose an emoji</h2>
+      <div id="emoji-list"></div>
+      <button id="no-emoji" data-i18n="setup.noEmoji">No emoji</button>
+    </dialog>
     <dialog id="confirm" class="glass" aria-labelledby="confirm-title">
-      <h2 id="confirm-title">End the quiz?</h2>
-      <p>This shows the final scores. You can't continue this game afterwards.</p>
+      <h2 id="confirm-title" data-i18n="confirm.title">End the quiz?</h2>
+      <p data-i18n="confirm.text">This shows the final scores. You can't continue this game afterwards.</p>
       <div>
-        <button class="primary" id="keep-playing">Keep playing</button>
-        <button id="end-quiz">End quiz</button>
+        <button class="primary" id="keep-playing" data-i18n="confirm.keep">Keep playing</button>
+        <button id="end-quiz" data-i18n="game.end">End quiz</button>
       </div>
     </dialog>
   </main>

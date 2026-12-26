@@ -1,3 +1,4 @@
+// Error messages are keys from i18n.js.
 // Spotify login (Authorization Code + PKCE, no server or secret needed) and playlist loading.
 import { dedupe, tracksFromItems } from './lib.js';
 
@@ -38,8 +39,8 @@ export async function finishLogin() {
   history.replaceState(null, '', redirectUri());
   const saved = JSON.parse(sessionStorage.getItem(LOGIN) ?? 'null');
   sessionStorage.removeItem(LOGIN);
-  if (params.has('error')) throw new Error('Spotify login was cancelled.');
-  if (!saved || saved.state !== params.get('state')) throw new Error('Spotify login expired. Please try again.');
+  if (params.has('error')) throw new Error('error.loginCancelled');
+  if (!saved || saved.state !== params.get('state')) throw new Error('error.loginState');
 
   const response = await fetch('https://accounts.spotify.com/api/token', {
     method: 'POST',
@@ -51,7 +52,7 @@ export async function finishLogin() {
       code_verifier: saved.verifier,
     }),
   });
-  if (!response.ok) throw new Error('Spotify login failed. Check the Client ID and try again.');
+  if (!response.ok) throw new Error('error.loginFailed');
   const data = await response.json();
   sessionStorage.setItem(TOKEN, JSON.stringify({
     value: data.access_token, clientId: saved.clientId, expires: Date.now() + data.expires_in * 1000,
@@ -65,7 +66,7 @@ export async function loadPlaylist(id, token) {
     const response = await fetch(`https://api.spotify.com/v1/playlists/${id}/items?limit=50&offset=${offset}`, {
       headers: { Authorization: `Bearer ${token}` },
     });
-    if (!response.ok) throw new Error(playlistError(response.status));
+    if (!response.ok) throw Object.assign(new Error(playlistError(response.status)), { status: response.status });
     const page = await response.json();
     items.push(...(page.items ?? []));
     if (!page.next) break;
@@ -76,10 +77,7 @@ export async function loadPlaylist(id, token) {
 function playlistError(status) {
   if (status === 401) {
     sessionStorage.removeItem(TOKEN);
-    return 'Your Spotify login expired. Press start to log in again.';
+    return 'error.expired';
   }
-  if (status === 403) return 'Spotify refused access. The app owner needs Premium, and your account must be added under "User Management" in the Spotify dashboard.';
-  if (status === 404) return 'Playlist not found. Playlists made by Spotify itself (such as "Today\'s Top Hits") can\'t be read; copy the songs into your own playlist.';
-  if (status === 429) return 'Spotify is receiving too many requests. Wait a minute and try again.';
-  return `Spotify returned an error (${status}). Try again.`;
+  return { 403: 'error.refused', 404: 'error.notFound', 429: 'error.busy' }[status] ?? 'error.spotify';
 }

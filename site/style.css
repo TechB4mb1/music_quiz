@@ -47,7 +47,9 @@ fieldset { margin: 18px 0 0; padding: 0; border: 0; }
 legend { padding: 0 4px; margin-bottom: 7px; font-size: .95rem; font-weight: 600; }
 #players > div { display: flex; gap: 8px; margin-bottom: 8px; }
 #players button { flex: none; width: 50px; padding: 0; font-size: 1.3rem; }
-#players > :only-child button { display: none; }
+#players .emoji { border-radius: 18px; font-size: 1.5rem; }
+#players .emoji.empty { filter: grayscale(1); opacity: .6; }
+#players > :only-child .remove { display: none; }
 #add-player { width: 100%; }
 details { margin: 14px 4px 0; }
 summary { cursor: pointer; }
@@ -86,9 +88,6 @@ header { display: flex; justify-content: space-between; align-items: center; pad
 #actions button { padding: 12px 11px; font-size: .95rem; }
 #actions .primary { padding-inline: 14px; }
 @media (max-width: 380px) { #actions button { padding-inline: 8px; font-size: .86rem; } }
-#actions.choices { display: grid; grid-template-columns: 1fr 1fr; }
-#actions.choices button { padding: 9px 12px; line-height: 1.25; border-radius: 22px; font-weight: 500; overflow-wrap: anywhere; }
-#actions b { display: block; }
 
 #buzzers { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-top: 14px; }
 #buzzers button { min-height: 84px; padding: 12px; border-radius: 28px; overflow-wrap: anywhere; touch-action: manipulation; opacity: 1;
@@ -101,6 +100,11 @@ header { display: flex; justify-content: space-between; align-items: center; pad
 #buzzers small { color: var(--soft); font-weight: 500; }
 @media (hover: none) { #buzzers small { display: none; } }
 
+.language { display: flex; justify-content: flex-end; gap: 4px; margin-bottom: 14px; }
+.language button { padding: 8px 14px; border-color: transparent; background: none; box-shadow: none; font-size: .9rem; font-weight: 500; }
+.language [aria-pressed=true] { border-color: var(--edge); background: var(--glass-strong); font-weight: 600; }
+footer .language { justify-content: center; margin-bottom: 4px; }
+#setup:not([hidden]) ~ footer .language { display: none; } /* Already at the top. */
 footer { margin-top: 20px; text-align: center; font-size: .9rem; }
 #cookies { position: sticky; bottom: 12px; z-index: 1; margin-top: 12px; padding: 20px; border-radius: 28px; background-color: rgb(20 23 42 / .72); font-size: .92rem; }
 #cookies h2 { margin: 0; font-size: 1.15rem; }
@@ -113,13 +117,17 @@ dialog::backdrop { background: rgb(8 10 24 / .55); }
 dialog h2 { margin: 0; font-size: 1.5rem; letter-spacing: -.02em; }
 dialog p { margin: 8px 0 20px; color: var(--soft); }
 dialog div { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+#emojis { max-height: calc(100dvh - 32px); overflow-y: auto; }
+#emoji-list { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin: 16px 0; }
+#emoji-list button { aspect-ratio: 1; padding: 0; border-radius: 16px; font-size: 1.6rem; line-height: 1; }
+#emoji-list [aria-pressed=true] { background: rgb(255 255 255 / .85); }
 #status small { display: block; margin-top: 4px; color: var(--soft); }
 
 #ranking { list-style: none; padding: 6px 22px; margin: 26px 0; }
 #ranking li { display: flex; justify-content: space-between; gap: 16px; padding: 15px 0; font-size: 1.25rem; font-weight: 600; overflow-wrap: anywhere; }
 #ranking li + li { border-top: 1px solid var(--edge); }
 
-/* Too little height to pin the player, such as a phone on its side with four choices. */
+/* Too little height to pin the player, such as a small phone on its side. */
 @media (max-height: 380px) { #stage { position: static; } }
 @media (prefers-reduced-motion: reduce) { #record.spin { animation: none; } button, #backdrop img { transition: none; } }
 @media (prefers-reduced-transparency: reduce) {

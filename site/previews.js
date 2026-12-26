@@ -18,9 +18,7 @@ export async function findPreview(track, allowDeezer) {
     }
   }
   if (answered) return null;
-  throw new Error(allowDeezer
-    ? 'Could not reach the preview services. Check your connection or wait a minute.'
-    : 'No answer from Apple, which provides the sound. Try again in a minute, or allow Deezer as a backup.');
+  throw new Error(allowDeezer ? 'error.previews' : 'error.apple');
 }
 
 async function searchApple(track) {
