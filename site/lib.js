@@ -78,8 +78,3 @@ export function shuffle(list, random = Math.random) {
   }
   return out;
 }
-
-export function makeChoices(answer, tracks, random = Math.random) {
-  const others = shuffle(tracks.filter((t) => t !== answer), random).slice(0, 3);
-  return shuffle([answer, ...others], random);
-}
