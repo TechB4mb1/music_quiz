@@ -6,8 +6,8 @@ The quiz is in English and German; it follows the browser language and has a swi
 Reloading or closing the page keeps the game and its scores.
 One shared screen, up to 8 players, no server. Each player can have an animal emoji. Tap a player, or use keys 1–8.
 
-- **Tap who got it** (standard): pause the song and tap the player who guessed it. They get a point and the answer appears. Tap again to undo, or tap someone else to move the point.
-- **Buzz, then say it:** the first to buzz guesses. Show the answer after the guess, then give a point each for title and artist.
+- **No Buzzer** (standard): pause the song and tap the player who guessed it. They get a point and the answer appears. Tap again to undo, or tap someone else to move the point.
+- **Buzzer:** the first to buzz guesses. Show the answer after the guess, then give a point each for title and artist.
 
 ## Publish
 
