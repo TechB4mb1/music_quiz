@@ -6,12 +6,15 @@ import { finishLogin, getToken, loadPlaylist, login, redirectUri } from './spoti
 
 const $ = (id) => document.getElementById(id);
 const COLORS = ['#e03131', '#1971c2', '#2b8a3e', '#9c36b5', '#c2510c', '#c2255c', '#0b7285', '#5f3dc4'];
+// After the hand-picked colors, steps of the golden angle keep neighbors easy to tell apart.
+const playerColor = (i) => COLORS[i] ?? `hsl(${Math.round(i * 137.5) % 360} 58% 36%)`;
 const EMOJIS = [...'🐭🐹🐰🐱🐶🦊🐻🐼🐨🐯🦁🐮🐷🐸🐵🐔🐧🦆🦉🦅🦜🦩🐺🐗🐴🦓🦒🐘🦏🐪🦘🦥🦔🦇🐢🐍🦎🐊🐙🦀🐠🐬🐳🦈🐝🦋🐞🐌'];
 const FIELDS = ['playlist', 'client-id', 'songs', 'seconds', 'mode'];
 const FORM = 'mq.form';
 const GAME = 'mq.game';
 const COOKIES = 'mq.cookies'; // 'yes' or 'no' to Deezer; unset until the visitor decides.
-const MAX_PLAYERS = COLORS.length;
+const MAX_PLAYERS = 100;
+const KEYS = 9; // Players 1 to 9 also have a number key.
 const audio = new Audio();
 const deezerAllowed = () => localStorage.getItem(COOKIES) === 'yes';
 
@@ -489,6 +492,7 @@ function render() {
   $('status').replaceChildren(...status);
   $('actions').replaceChildren(...actions);
 
+  $('buzzers').className = players.length > 8 ? 'many' : '';
   $('buzzers').replaceChildren(...players.map((player, i) => {
     const host = mode === 'host';
     const node = el('button', {
@@ -496,8 +500,8 @@ function render() {
       disabled: host ? !canGivePoint(round) : !['playing', 'over'].includes(phase) || round.out.has(i),
       onpointerdown: host ? null : () => buzz(i), // Buzzing must not wait for the finger to lift.
       onclick: () => (host ? givePoint(i) : buzz(i)),
-    }, label(player), el('span', {}, String(player.score)), el('small', {}, t('game.key', { n: i + 1 })));
-    node.style.setProperty('--c', COLORS[i]);
+    }, label(player), el('span', {}, String(player.score)), ...(i < KEYS ? [el('small', {}, t('game.key', { n: i + 1 }))] : []));
+    node.style.setProperty('--c', playerColor(i));
     return node;
   }));
 }
@@ -522,7 +526,7 @@ audio.addEventListener('timeupdate', () => {
 audio.addEventListener('ended', stopSnippet);
 
 document.addEventListener('keydown', (event) => {
-  if (!game || $('confirm').open || event.repeat || !/^[1-8]$/.test(event.key)) return;
+  if (!game || $('confirm').open || event.repeat || !/^[1-9]$/.test(event.key)) return;
   (game.mode === 'host' ? givePoint : buzz)(Number(event.key) - 1);
 });
 $('form').addEventListener('submit', (event) => { event.preventDefault(); start(); });
