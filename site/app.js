@@ -6,7 +6,7 @@ import { finishLogin, getToken, loadPlaylist, login, redirectUri } from './spoti
 
 const $ = (id) => document.getElementById(id);
 const COLORS = ['#e03131', '#1971c2', '#2b8a3e', '#9c36b5', '#c2510c', '#c2255c', '#0b7285', '#5f3dc4'];
-const EMOJIS = [...'🎸🎤🎧🎹🥁🎷🎺🎻🦊🐻🐼🐸🐵🦁🐯🐨🐷🐙🦄🐝🦋🐢🐧🦖😎🤩🥳🤠🤓👻👽🤖👑🚀⭐🔥🌈🌵🍀🍕🍩🍉'];
+const EMOJIS = [...'🐭🐹🐰🐱🐶🦊🐻🐼🐨🐯🦁🐮🐷🐸🐵🐔🐧🦆🦉🦅🦜🦩🐺🐗🐴🦓🦒🐘🦏🐪🦘🦥🦔🦇🐢🐍🦎🐊🐙🦀🐠🐬🐳🦈🐝🦋🐞🐌'];
 const FIELDS = ['playlist', 'client-id', 'songs', 'seconds', 'mode'];
 const FORM = 'mq.form';
 const GAME = 'mq.game';
@@ -57,7 +57,7 @@ const label = ({ emoji, name }) => (emoji ? `${emoji} ${name}` : name);
 
 function setEmoji(node, emoji) {
   node.value = emoji;
-  node.textContent = emoji || '🙂';
+  node.textContent = emoji || '🐾';
   node.classList.toggle('empty', !emoji);
 }
 
@@ -78,7 +78,7 @@ function chooseEmoji(emoji) {
 
 function addPlayer(name = '', emoji = '') {
   const picker = el('button', { type: 'button', className: 'emoji', onclick: () => openEmojis(picker) });
-  setEmoji(picker, emoji);
+  setEmoji(picker, EMOJIS.includes(emoji) ? emoji : ''); // A saved emoji may no longer be offered.
   const input = el('input', { value: name, maxLength: 30, autocomplete: 'off', enterKeyHint: 'next' });
   const row = el('div', {}, picker, input, el('button', {
     type: 'button', className: 'remove', onclick: () => { row.remove(); updatePlayers(); },
